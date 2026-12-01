@@ -39,7 +39,6 @@ function dbsvFileInfo(f) {
   const parts = [dbsvEsc(f.path),
     f.size + ' 字节', '记录 ' + f.recordSize + 'B'];
   if (!f.header.magicOk) parts.push(dbsvBadge('魔数不符', 'warn'));
-  if (f.tailBytes > 0) parts.push(dbsvBadge('尾部不完整 ' + f.tailBytes + 'B', 'warn'));
   if (f.listTruncated) parts.push(dbsvBadge('仅显示前 5000 条', 'warn'));
   if (f.error) parts.push(dbsvBadge(f.error, 'error'));
   return parts.join(' · ');

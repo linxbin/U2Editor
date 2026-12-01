@@ -2768,3 +2768,30 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
   vertical-align: 1px;
 }
 .gw-note { margin-top: 3px; color: #7f8da3; font-size: 11px; line-height: 1.55; }
+
+.dbsv-readonly {
+  margin: 6px 12px 0;
+  padding: 7px 10px;
+  border: 1px solid #4a3d1d;
+  border-radius: 6px;
+  background: #221d10;
+  color: #e8c77a;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+#dbsvView .mpw-body { padding-top: 6px; }
+#dbsvIssues .mon-issues { padding: 0; flex: none; overflow: visible; min-height: 0; }
+#dbsvIssues:not(:empty) + #dbsvSummary { margin-top: 12px; }
+#dbsvSrcGroup .btn.small { padding: 6px 12px; }
+#dbsvDetail { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.dbsv-chars { margin-top: 12px; }
+.dbsv-chars .tsk-section-head .fmeta { margin-top: 0; }
+.dbsv-chars .filter { margin-top: 8px; }
+.dbsv-list { min-height: 40px; }
+.dbsv-list table { width: 100%; }
+.dbsv-list tbody tr { cursor: pointer; }
+.dbsv-list tbody tr:hover td { background: #18202e; }
+.dbsv-list .mon-sev { margin-right: 4px; }
+#dbsvDetail .tsk-section-head .mon-sev { margin-right: 4px; }
+#dbsvNavList .file-item .fname { overflow: hidden; text-overflow: ellipsis; }
+.dbsv-detail-table td:first-child { width: 110px; color: #7f8da3; white-space: nowrap; }

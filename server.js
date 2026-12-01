@@ -34,6 +34,7 @@ const petWorkData = require('./lib/petwork');
 const gmCmdCatalog = require('./lib/gmcmdcatalog');
 const gmWorkData = require('./lib/gmwork');
 const backupsData = require('./lib/backups');
+const dbserverData = require('./lib/dbserver');
 const dbRefs = require('./lib/dbrefs');
 
 const APP_DIR = __dirname;
@@ -67,6 +68,9 @@ const GUILD_FILE = path.join(ENVIR_DIR, 'Guildlist.txt');
 const HERO_FILE = path.join(ENVIR_DIR, 'Herofightmappointlist.TXT');
 const GUARD_FILE = path.join(ENVIR_DIR, 'GuardList.txt');
 const ITEMDESC_FILE = path.join(ENVIR_DIR, 'itemdesc.txt');
+const DBSERVER_DIR = path.resolve(
+  process.env.DBEDITOR_DBSERVER_DIR || path.join(ROOT, 'DBServer')
+);
 const PUBLIC_DIR = path.join(APP_DIR, 'public');
 const BASE_PORT = Number(process.env.PORT || 8866);
 
@@ -250,6 +254,8 @@ const healthWorkbench = healthWorkData.create({
 
 const backupsWorkbench = backupsData.create({ envirDir: ENVIR_DIR });
 
+const dbserverWorkbench = dbserverData.create({ dbserverDir: DBSERVER_DIR });
+
 const npcCreator = npcCreatorData.create({
   npcFile: NPC_FILE,
   scriptDir: NPC_SCRIPT_DIR,
@@ -429,6 +435,7 @@ const STATIC = {
   '/healthwork.js': { file: 'healthwork.js', type: 'application/javascript; charset=utf-8' },
   '/backups.js': { file: 'backups.js', type: 'application/javascript; charset=utf-8' },
   '/yswork.js': { file: 'yswork.js', type: 'application/javascript; charset=utf-8' },
+  '/dbserver.js': { file: 'dbserver.js', type: 'application/javascript; charset=utf-8' },
   '/petwork.js': { file: 'petwork.js', type: 'application/javascript; charset=utf-8' },
   '/gmwork.js': { file: 'gmwork.js', type: 'application/javascript; charset=utf-8' },
   '/styles.css': { file: 'styles.css', type: 'text/css; charset=utf-8' }
@@ -833,7 +840,8 @@ function invalidateAll() {
     monsterWorkbench, activityWorkbench, taskWorkbench, npcWorkbench,
     growthWorkbench, dropWorkbench, spawnWorkbench, mapWorkbench,
     shopWorkbench, scriptWorkbench, castleWorkbench, textWorkbench,
-    starterWorkbench, itemWorkbench, healthWorkbench, ysWorkbench, petWorkbench, gmWorkbench
+    starterWorkbench, itemWorkbench, healthWorkbench, ysWorkbench, petWorkbench, gmWorkbench,
+    dbserverWorkbench
   ];
   for (const wb of list) wb.invalidate();
   configs.clearFileCache();
@@ -1540,6 +1548,29 @@ async function handle(req, res) {
   if (req.method === 'GET' && pathname === '/api/config/yswork') {
     if (url.searchParams.get('refresh') === '1') ysWorkbench.invalidate();
     json(res, 200, ysWorkbench.list());
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/config/dbserver') {
+    try {
+      if (url.searchParams.get('refresh') === '1') dbserverWorkbench.invalidate();
+      json(res, 200, dbserverWorkbench.list({ dir: url.searchParams.get('dir') }));
+    } catch (e) {
+      json(res, e.status || 500, { error: e.message });
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/config/dbserver/record') {
+    try {
+      json(res, 200, dbserverWorkbench.record({
+        dir: url.searchParams.get('dir'),
+        file: url.searchParams.get('file'),
+        index: url.searchParams.get('index')
+      }));
+    } catch (e) {
+      json(res, e.status || 500, { error: e.message });
+    }
     return;
   }
 

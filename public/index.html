@@ -313,6 +313,12 @@
         <div id="bkwFileList" class="file-list"></div>
         <div id="bkwListHint" class="side-note"></div>
       </div>
+
+      <div class="side-pane" data-side-pane="dbsv">
+        <input id="dbsvNavFilter" class="filter" placeholder="筛选登录账号..." autocomplete="off">
+        <ul id="dbsvNavList" class="file-list"></ul>
+        <div id="dbsvListHint" class="side-note"></div>
+      </div>
       </div>
     </aside>
 
@@ -1169,6 +1175,34 @@
         </div>
       </section>
 
+      <section id="dbsvView" class="view hidden">
+        <div class="toolbar">
+          <div class="title-block">
+            <strong>账号与角色</strong>
+            <span id="dbsvMeta" class="muted"></span>
+          </div>
+          <div class="spacer"></div>
+          <div class="seg" id="dbsvSrcGroup">
+            <button class="btn small" data-dbsv-src="fdb">当前数据</button>
+            <button class="btn small" data-dbsv-src="backup">历史备份</button>
+          </div>
+          <button id="btnDbsvReload" class="btn">重新加载</button>
+        </div>
+        <div class="dbsv-readonly">只读浏览:玩家存档由 DBServer 持续读写,本工作台不提供修改;如需修改请先停服并备份。</div>
+        <div class="mpw-body">
+          <div class="mpw-pane">
+            <div id="dbsvIssues"></div>
+            <div id="dbsvSummary"></div>
+            <div id="dbsvDetail"></div>
+            <div class="dbsv-chars">
+              <div class="tsk-section-head"><h4>角色</h4><span class="fmeta" id="dbsvCharCount"></span></div>
+              <input id="dbsvCharFilter" class="filter" type="text" placeholder="搜索角色名 / 账号 / 地图..." autocomplete="off">
+              <div id="dbsvChars" class="dbsv-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="petworkView" class="view hidden">
         <div class="toolbar">
           <div class="title-block">
@@ -1346,6 +1380,7 @@
   <script src="healthwork.js"></script>
   <script src="backups.js"></script>
   <script src="yswork.js"></script>
+  <script src="dbserver.js"></script>
   <script src="petwork.js"></script>
   <script src="gmwork.js"></script>
 </body>

@@ -107,6 +107,12 @@ const WORK_GROUPS = [
       { target: 'act', name: '活动', desc: '活动、榜单与开关配置' },
       { target: 'txw', name: '文案对话', desc: '对话、描述、公告与验证文案' }
     ]
+  },
+  {
+    name: '玩家数据',
+    items: [
+      { target: 'dbsv', name: '账号与角色', desc: '只读浏览 DBServer 账号与角色存档' }
+    ]
   }
 ];
 
@@ -1633,6 +1639,7 @@ function openSideTarget(name) {
   if (window.hideYswView) window.hideYswView();
   if (window.hidePetWorkView) window.hidePetWorkView();
   if (window.hideGmWorkView) window.hideGmWorkView();
+  if (window.hideDbsvView) window.hideDbsvView();
   if (BASIC_TABS.some((tab) => tab.target === name)) {
     openBasicTab(name);
     return;
@@ -1703,6 +1710,10 @@ function openSideTarget(name) {
   }
   if (name === 'bkw' && window.openBackupView) {
     window.openBackupView();
+    return;
+  }
+  if (name === 'dbsv' && window.openDbsvView) {
+    window.openDbsvView();
     return;
   }
   showSideTab(name);

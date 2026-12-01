@@ -2115,8 +2115,8 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 }
 .cbw-hero-head .muted,
 .cbw-guard-head .muted { font-size: 10.5px; }
-.cbw-guard-group { margin-bottom: 12px; }
-.cbw-guard-group:last-child { margin-bottom: 0; }
+.cbw-guard-body { padding: 2px 11px 11px; }
+.cbw-guard-group { margin-top: 12px; }
 
 @media (max-width: 1100px) {
   .cbw-edit { grid-template-columns: 1fr; }

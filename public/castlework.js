@@ -377,7 +377,7 @@ function cbwRenderGuards() {
       cbwTable(['名称', '地图', '坐标', '方向', '行'], rows) + '</div>';
   }).join('');
   return cbwSectionBox('守卫分布', guards.rows.length + ' 个 / ' + guards.maps.length + ' 张地图',
-    summary + groups) + cbwRenderSectionIssues('guards');
+    '<div class="cbw-guard-body">' + summary + groups + '</div>') + cbwRenderSectionIssues('guards');
 }
 
 function cbwRenderDetail() {

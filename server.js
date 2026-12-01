@@ -1622,6 +1622,16 @@ async function handle(req, res) {
     return;
   }
 
+  if (req.method === 'POST' && pathname === '/api/config/dbserver/trim') {
+    try {
+      const body = await readBody(req);
+      json(res, 200, dbserverWorkbench.trimTails(body));
+    } catch (e) {
+      json(res, e.status || 400, { error: e.message, backup: e.backup });
+    }
+    return;
+  }
+
   if (req.method === 'GET' && pathname === '/api/config/petwork') {
     if (url.searchParams.get('refresh') === '1') petWorkbench.invalidate();
     json(res, 200, petWorkbench.list());

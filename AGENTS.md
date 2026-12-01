@@ -68,7 +68,7 @@ public/              前端：index.html + 每类配置一个视图脚本 + app.
 | `server.js` | 全部 `/api/*` 路由手写分发；`STATIC` 表登记前端静态文件；组装各 workbench |
 | `lib/gbk.js` | GBK 编解码（TextDecoder 解码 + 自建编码表） |
 | `lib/dbe.js` | DB 二进制格式：2048 字节分页、6 字节页头、文件头字段名表、定宽记录；`loadDb` / `saveDb` / `deleteRows` / `backupFile` |
-| `lib/dbserver.js` | DBServer 存档 hum.db/Mir.db（136B 头，0x68 uint32LE 记录数含尾部残条；定长连续记录，长度前缀 + GBK 字段）。读取 + 体检 health() + 受控写入 saveRecord/deleteRecord/cloneRecord（进程检测 gate、token/expected 409、原子替换、写前备份、两库联动）。saveRecord 按 `file` 分发：默认以 chars 记录为中心两库联动（改名同步 hum.user/nick、改账号同步两库）；`file:'accounts'` 走 saveAccountRecord 只直接编辑 hum 的 user/nick/account（修两库不一致，不动 Mir），user 全库查重。Mir.db blob 只读解析 parseMirBlob：等级@0x3C、金币@0x38、HP/MP/MaxHP/MaxMP@0x48-0x4F、下线坐标@0x30/0x32、物品数组@0x37D 起步长 93B（0-12 装备、13-53 背包，+0 MakeIndex +4 wIndex +6 Dura +8 DuraMax，wIndex 对应 stditems.db Idx）、TDateTime 最后保存@0x378B；物品名由 server.js 注入 itemNameOf |
+| `lib/dbserver.js` | DBServer 存档 hum.db/Mir.db（136B 头，0x68 uint32LE 记录数含尾部残条；定长连续记录，长度前缀 + GBK 字段）。读取 + 体检 health() + 受控写入 saveRecord/deleteRecord/cloneRecord/trimTails（进程检测 gate、token/expected 409、原子替换、写前备份、两库联动）。trimTails 对齐修剪：两库裁到 min(full)，丢弃全部尾部残条与对侧多出的「写到一半角色」完整记录，仅在有残条时提供（前端体检页入口）。saveRecord 按 `file` 分发：默认以 chars 记录为中心两库联动（改名同步 hum.user/nick、改账号同步两库）；`file:'accounts'` 走 saveAccountRecord 只直接编辑 hum 的 user/nick/account（修两库不一致，不动 Mir），user 全库查重。Mir.db blob 只读解析 parseMirBlob：等级@0x3C、金币@0x38、HP/MP/MaxHP/MaxMP@0x48-0x4F、下线坐标@0x30/0x32、物品数组@0x37D 起步长 93B（0-12 装备、13-53 背包，+0 MakeIndex +4 wIndex +6 Dura +8 DuraMax，wIndex 对应 stditems.db Idx）、TDateTime 最后保存@0x378B；物品名由 server.js 注入 itemNameOf |
 | `lib/configs.js` | 共享文本行 IO（`readFileLines` / `writeFileLines`）+ Mongen / MakeItem / appellation 解析保存 |
 | `lib/npc.js` | `NPCList.txt` 解析保存；脚本商店 `parseShops` / `saveShops` |
 | `lib/npccreator.js` | 「新建 NPC」向导后端：配置校验、脚本生成与编辑、元数据、NPCList 写入 |
@@ -210,7 +210,7 @@ public/              前端：index.html + 每类配置一个视图脚本 + app.
 - 各工作台：`/api/config/itemdrop|spawns|maps|growth|shopwork|scriptwork|castlework|textwork|starterwork|healthwork|yswork|activity`
 - 备份与历史：`/api/backups`（分组按最新备份时间倒序）、`/api/backups/diff?id=`、`/api/backups/restore`（恢复前自动备份当前文件；成功后 `invalidateAll()`）
 - 怪物：`/api/monster/list|detail|drop|drop/save`
-- 账号与角色：`/api/config/dbserver`、`/record`（GET，`file=chars|accounts`）、`/save`、`/delete`、`/clone`（POST；写入前置：WooolDBServer 进程检测 423、token/expected 409，自动备份到 `备份/`；`/save` 带 `file:'accounts'` 时仅直接编辑 hum 记录）
+- 账号与角色：`/api/config/dbserver`、`/record`（GET，`file=chars|accounts`）、`/save`、`/delete`、`/clone`、`/trim`（POST；写入前置：WooolDBServer 进程检测 423、token/expected 409，自动备份到 `备份/`；`/save` 带 `file:'accounts'` 时仅直接编辑 hum 记录；`/trim` 仅当有残条时可用，无残条返回 400）
 
 新增接口时：在 `server.js` 加分发分支 → 有新前端文件就补 `STATIC` 和 `index.html` → 前端用 `api()` 调用 → 写操作前备份、写后失效缓存。
 

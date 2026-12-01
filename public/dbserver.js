@@ -143,8 +143,13 @@ function dbsvRenderHealth(d) {
   }
   stats.innerHTML = '<div class="dbsv-health-note">' + issues.length + ' 项检查结果 · ' +
     counts.error + ' 错误 / ' + counts.warn + ' 警告 / ' + counts.info + ' 提示</div>' + files;
+  const tailCount = ((d.accounts && d.accounts.tailBytes > 0) ? 1 : 0) + ((d.chars && d.chars.tailBytes > 0) ? 1 : 0);
+  const fixBar = tailCount > 0
+    ? '<div class="dbsv-fix-bar"><span>检测到未写完的尾部残条(两库' + (tailCount === 2 ? '均有' : '其中之一有') + '),删除/克隆暂不可用。可对齐修剪两库尾部到同一记录数,修剪前会列出将丢弃的内容。</span>' +
+      '<button type="button" class="btn small primary" data-dbsv-trim>对齐修复</button></div>'
+    : '';
   const sevLabel = { error: '错误', warn: '警告', info: '提示' };
-  box.innerHTML = issues.map((it) => {
+  box.innerHTML = fixBar + issues.map((it) => {
     const locate = it && it.index != null
       ? '<button type="button" class="btn small" data-dbsv-locate="' + it.index + '" title="跳转到该记录的详情">定位 #' + it.index + '</button>'
       : '';
@@ -472,8 +477,8 @@ function dbsvRenderDetail() {
         '<button class="btn small' + (DBSV.tab === k ? ' active' : '') + '" data-dbsv-tab="' + k + '">' + label + '</button>'
       ).join('') + '</div>' +
       '<div class="spacer"></div>' +
-      '<button class="btn small" id="btnDbsvClone"' + (stable ? '' : ' disabled title="文件存在未写完的记录,暂不能克隆"') + '>克隆</button>' +
-      '<button class="btn small danger" id="btnDbsvDelete"' + (stable ? '' : ' disabled title="文件存在未写完的记录,暂不能删除"') + '>删除</button>' +
+      '<button class="btn small" id="btnDbsvClone"' + (stable ? '' : ' disabled title="文件存在未写完的记录,暂不能克隆;可在「配置体检」中对齐修复"') + '>克隆</button>' +
+      '<button class="btn small danger" id="btnDbsvDelete"' + (stable ? '' : ' disabled title="文件存在未写完的记录,暂不能删除;可在「配置体检」中对齐修复"') + '>删除</button>' +
       '<button class="btn small" id="btnDbsvCloseDetail">关闭</button>' +
     '</div>' +
     '<div class="dbsv-detail-body">' + panes.map(([k, html]) =>
@@ -661,6 +666,52 @@ async function dbsvDoDelete() {
   }
 }
 
+async function dbsvDoTrim() {
+  const d = DBSV.data;
+  if (!d) return;
+  const fullOf = (t) => (t && t.totalRecords ? t.totalRecords - (t.tailBytes > 0 ? 1 : 0) : 0);
+  const target = Math.min(fullOf(d.accounts), fullOf(d.chars));
+  const sectionFor = (label, t, nameKey) => {
+    const lines = [];
+    const full = fullOf(t);
+    const records = (t && t.records) || [];
+    for (let i = target; i < full; i++) {
+      const f = records[i] && records[i].fields ? records[i].fields[nameKey] : '';
+      lines.push('完整记录 #' + i + '「' + (f || '?') + '」');
+    }
+    if (t && t.tailBytes > 0) {
+      const f = records[full] && records[full].fields ? records[full].fields[nameKey] : '';
+      lines.push('未写完的记录' + (f ? '「' + f + '…」' : '') + ' (' + t.tailBytes + ' 字节)');
+    }
+    return { title: label, lines };
+  };
+  const sections = [
+    sectionFor('hum.db(账号库)', d.accounts, 'user'),
+    sectionFor('Mir.db(角色库)', d.chars, 'name')
+  ].filter((x) => x.lines.length);
+  const ok = window.uiConfirm ? await window.uiConfirm({
+    title: '修剪存档尾部残条',
+    message: '两库将裁剪到同一记录数(各保留 ' + target + ' 条),以下内容会被移除。',
+    sections,
+    note: '修剪前自动备份两个文件到同级「备份/」目录,保留的记录逐字节不变。也可以改用「正常启动并停止一次 DBServer」让引擎完成保存,无需修剪。',
+    danger: true,
+    okText: '确认修剪',
+    cancelText: '取消'
+  }) : window.confirm('确认修剪两库尾部残条?');
+  if (!ok) return;
+  try {
+    const res = await api('/api/config/dbserver/trim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dir: DBSV.src, token: DBSV.data ? DBSV.data.token : '' })
+    });
+    dbsvToastResult(res, '已修剪,两库各保留 ' + res.counts.accounts + ' 条记录。');
+    await dbsvLoad(true);
+  } catch (e) {
+    await dbsvWriteError(e);
+  }
+}
+
 async function dbsvOpenRecord(file, index) {
   try {
     const base = '/api/config/dbserver/record?dir=' + encodeURIComponent(DBSV.src) +
@@ -731,6 +782,10 @@ function dbsvBind() {
   const healthBox = dbsvEl('dbsvHealthPane');
   if (healthBox) {
     healthBox.addEventListener('click', (e) => {
+      if (e.target.closest('[data-dbsv-trim]')) {
+        dbsvDoTrim();
+        return;
+      }
       const btn = e.target.closest('[data-dbsv-locate]');
       if (!btn) return;
       dbsvSelectViewTab('data');

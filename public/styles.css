@@ -2786,6 +2786,9 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 .dbsv-data-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #dbsvSummary { margin: 10px 12px 0; }
 .dbsv-health-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* 体检页尾部残条修复条 */
+.dbsv-fix-bar { display: flex; align-items: center; gap: 10px; margin: 10px 14px 0; padding: 8px 10px; border: 1px solid #3a4a63; border-radius: 6px; background: #232d3f; font-size: 12px; color: #a9b7cc; }
+.dbsv-fix-bar span { flex: 1; line-height: 1.5; }
 .dbsv-health-note { flex: 0 0 auto; font-size: 12px; color: #7f8da3; padding: 10px 14px 0; }
 .dbsv-health-files { flex: 0 0 auto; padding: 6px 14px 0; font-size: 11px; color: #6b7a91; word-break: break-all; line-height: 1.6; }
 .dbsv-health-pane .mon-issues { padding: 0 14px 12px; }

@@ -494,7 +494,7 @@ function itemModes() {
   return cachedItemModes;
 }
 
-// 物品 Idx → 名称(玩家存档 Mir.db blob 里物品槽只存 wIndex)。
+// 物品 Idx → 名称;Mir.db blob 的 wIndex 是运行时序号(Idx+1),由 dbserver 查名前换算。
 function itemNameOf(idx) {
   if (!cachedItemNameByIdx) {
     const { rows } = dbe.loadDb(path.join(DB_DIR, 'stditems.db'));

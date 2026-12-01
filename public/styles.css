@@ -2813,3 +2813,8 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 .dbsv-fld input:focus { border-color: #3f7df0; }
 .dbsv-form-actions { display: flex; gap: 8px; }
 .dbsv-form .fmeta { margin-top: 0; }
+.dbsv-name-warn { font-size: 12px; color: #7f8da3; }
+.dbsv-name-warn.warn { color: #d9a441; }
+.dbsv-name-warn.err { color: #e05252; }
+.act-card[data-dbsv-card] { cursor: pointer; transition: border-color 0.15s; }
+.act-card[data-dbsv-card]:hover { border-color: #3f7df0; }

@@ -68,6 +68,7 @@ public/              前端：index.html + 每类配置一个视图脚本 + app.
 | `server.js` | 全部 `/api/*` 路由手写分发；`STATIC` 表登记前端静态文件；组装各 workbench |
 | `lib/gbk.js` | GBK 编解码（TextDecoder 解码 + 自建编码表） |
 | `lib/dbe.js` | DB 二进制格式：2048 字节分页、6 字节页头、文件头字段名表、定宽记录；`loadDb` / `saveDb` / `deleteRows` / `backupFile` |
+| `lib/dbserver.js` | DBServer 存档 hum.db/Mir.db（136B 头，0x68 uint32LE 记录数含尾部残条；定长连续记录，长度前缀 + GBK 字段）。读取 + 体检 health() + 受控写入 saveRecord/deleteRecord/cloneRecord（进程检测 gate、token/expected 409、原子替换、写前备份、两库联动） |
 | `lib/configs.js` | 共享文本行 IO（`readFileLines` / `writeFileLines`）+ Mongen / MakeItem / appellation 解析保存 |
 | `lib/npc.js` | `NPCList.txt` 解析保存；脚本商店 `parseShops` / `saveShops` |
 | `lib/npccreator.js` | 「新建 NPC」向导后端：配置校验、脚本生成与编辑、元数据、NPCList 写入 |
@@ -104,6 +105,7 @@ public/              前端：index.html + 每类配置一个视图脚本 + app.
 | 元神 | `yswork.js` | `#ysworkView` |
 | 配置体检 | `healthwork.js`（聚合各工作台 health） | `#healthWorkView` |
 | 备份与历史 | `backups.js`（扫描 `备份/`、文本/DB 差异、恢复） | `#backupView` |
+| 账号与角色（DBServer 存档） | `dbserver.js`（解析 + 体检 + 受控修改） | `#dbsvView`（顶栏「玩家数据」页签，带体检角标） |
 | 玩法基础配置 | `configs.js`、`npc.js`、`extras.js`、`mall.js`、`mapinfo.js`、`ops.js`、`extra.js` | 「玩法」侧栏对应的 `#mongenView` 等 |
 
 ### 数据文件速查
@@ -116,6 +118,7 @@ public/              前端：index.html + 每类配置一个视图脚本 + app.
 | `DB/Monster.DB` | 怪物属性 | `dbe.js`、`monster.js` |
 | `DB/magic.db` | 技能 | `dbe.js`、`growth.js`、`npccreator.js` |
 | `DB/Upgrade.DB` | 召唤兽/灵兽升级经验（怪物等级段或宠物类型 → 升级档位） | `growth.js` |
+| `DBServer/{FDB,Backup}/{hum.db,Mir.db}` | 玩家存档（hum 72B/条索引、Mir 14227B/条存档；残条 = DBServer 保存中断快照，稳定态应无残条且头部记录数与算术一致） | `dbserver.js` |
 | `NPCList.txt` | NPC 分布，Tab 分隔；向导生成 10 列：`编号 脚本名(不含 .py) 地图 X Y 名称 0 形象编号 0 0`，其余内容按原样保留 | `npc.js` |
 | `NPCScript/*.py` | NPC 脚本；`TaskConfig_*.py` 为任务定义 | `npc.js`、`npccreator.js`、`tasks.js` |
 | `Mongen.txt` | 刷怪配置 | `configs.js`、`spawnwork.js` |
@@ -207,6 +210,7 @@ public/              前端：index.html + 每类配置一个视图脚本 + app.
 - 各工作台：`/api/config/itemdrop|spawns|maps|growth|shopwork|scriptwork|castlework|textwork|starterwork|healthwork|yswork|activity`
 - 备份与历史：`/api/backups`（分组按最新备份时间倒序）、`/api/backups/diff?id=`、`/api/backups/restore`（恢复前自动备份当前文件；成功后 `invalidateAll()`）
 - 怪物：`/api/monster/list|detail|drop|drop/save`
+- 账号与角色：`/api/config/dbserver`、`/record`（GET）、`/save`、`/delete`、`/clone`（POST；写入前置：WooolDBServer 进程检测 423、token/expected 409，自动备份到 `备份/`）
 
 新增接口时：在 `server.js` 加分发分支 → 有新前端文件就补 `STATIC` 和 `index.html` → 前端用 `api()` 调用 → 写操作前备份、写后失效缓存。
 

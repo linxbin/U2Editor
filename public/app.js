@@ -62,7 +62,8 @@ const BASIC_TABS = [
   { target: 'mon', name: '怪物', desc: '查看怪物属性、刷怪点与爆率' },
   { target: 'drop', name: '爆率', desc: '按文件编辑 MonItems 掉落规则' },
   { target: 'scw', name: '脚本', desc: '全文搜索脚本并定位引用行' },
-  { target: 'cfg', name: '玩法', desc: '刷怪、合成、称号、商城等基础配置' }
+  { target: 'cfg', name: '玩法', desc: '刷怪、合成、称号、商城等基础配置' },
+  { target: 'dbsv', name: '玩家数据', desc: '检查并修改 DBServer 账号与角色存档' }
 ];
 
 const WORK_GROUPS = [
@@ -107,12 +108,6 @@ const WORK_GROUPS = [
       { target: 'act', name: '活动', desc: '活动、榜单与开关配置' },
       { target: 'txw', name: '文案对话', desc: '对话、描述、公告与验证文案' }
     ]
-  },
-  {
-    name: '玩家数据',
-    items: [
-      { target: 'dbsv', name: '账号与角色', desc: '只读浏览 DBServer 账号与角色存档' }
-    ]
   }
 ];
 
@@ -127,7 +122,8 @@ const NAV_HEALTH_SOURCE = {
   txw: 'textwork',
   stw: 'starterwork',
   petw: 'petwork',
-  gmw: 'gmwork'
+  gmw: 'gmwork',
+  dbsv: 'dbserver'
 };
 function navIssueCounts(target) {
   const summary = S.configs && S.configs.healthwork;
@@ -1507,6 +1503,7 @@ function applyState(st) {
   if (window.refreshHealthWorkState) window.refreshHealthWorkState(st);
   if (window.refreshYswState) window.refreshYswState(st);
   if (window.refreshGmWorkState) window.refreshGmWorkState(st);
+  if (window.refreshDbsvState) window.refreshDbsvState();
   document.dispatchEvent(new CustomEvent('state:refreshed', { detail: st }));
 }
 
@@ -1578,6 +1575,7 @@ function hideAllViews() {
 }
 
 async function openBasicTab(target) {
+  if (target !== 'dbsv' && window.hideDbsvView) window.hideDbsvView();
   if (target === 'db') {
     if (S.mode === 'db' && S.dbFile) {
       hideAllViews();
@@ -1613,6 +1611,11 @@ async function openBasicTab(target) {
   if (target === 'scw') {
     if (window.openScriptView) await window.openScriptView();
     else showSideTab('scw');
+    return;
+  }
+  if (target === 'dbsv') {
+    if (window.openDbsvView) await window.openDbsvView();
+    else showSideTab('dbsv');
     return;
   }
   if (target === 'mon') {
@@ -1710,10 +1713,6 @@ function openSideTarget(name) {
   }
   if (name === 'bkw' && window.openBackupView) {
     window.openBackupView();
-    return;
-  }
-  if (name === 'dbsv' && window.openDbsvView) {
-    window.openDbsvView();
     return;
   }
   showSideTab(name);

@@ -30,6 +30,7 @@
     <button type="button" class="data-tab" data-basic-tab="drop" aria-selected="false">爆率</button>
     <button type="button" class="data-tab" data-basic-tab="scw" aria-selected="false">脚本</button>
     <button type="button" class="data-tab" data-basic-tab="cfg" aria-selected="false">玩法</button>
+    <button type="button" class="data-tab" data-basic-tab="dbsv" aria-selected="false">玩家数据<span class="work-issues" data-work-issues="dbsv"></span></button>
   </nav>
 
   <div class="layout">
@@ -1188,7 +1189,7 @@
           </div>
           <button id="btnDbsvReload" class="btn">重新加载</button>
         </div>
-        <div class="dbsv-readonly">只读浏览:玩家存档由 DBServer 持续读写,本工作台不提供修改;如需修改请先停服并备份。</div>
+        <div class="dbsv-readonly">修改前请确认 WooolDBServer 已停止——保存时工具会自动检测进程,运行中将拒绝写入;所有修改自动备份到同级「备份/」目录。修改「历史备份」不会直接影响游戏,需复制回当前数据。</div>
         <div class="mpw-body">
           <div class="mpw-pane">
             <div id="dbsvIssues"></div>

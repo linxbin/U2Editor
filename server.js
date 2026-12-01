@@ -248,7 +248,8 @@ const healthWorkbench = healthWorkData.create({
     { key: 'scriptwork', label: '脚本检索', health: () => scriptWorkbench.health(), invalidate: () => scriptWorkbench.invalidate() },
     { key: 'castlework', label: '沙城 / 攻城', health: () => castleWorkbench.health(), invalidate: () => castleWorkbench.invalidate() },
     { key: 'textwork', label: '文案 / 对话', health: () => textWorkbench.health(), invalidate: () => textWorkbench.invalidate() },
-    { key: 'starterwork', label: '新手 / 充值', health: () => starterWorkbench.health(), invalidate: () => starterWorkbench.invalidate() }
+    { key: 'starterwork', label: '新手 / 充值', health: () => starterWorkbench.health(), invalidate: () => starterWorkbench.invalidate() },
+    { key: 'dbserver', label: '账号与角色', health: () => dbserverWorkbench.health(), invalidate: () => dbserverWorkbench.invalidate() }
   ]
 });
 
@@ -1570,6 +1571,36 @@ async function handle(req, res) {
       }));
     } catch (e) {
       json(res, e.status || 500, { error: e.message });
+    }
+    return;
+  }
+
+  if (req.method === 'POST' && pathname === '/api/config/dbserver/save') {
+    try {
+      const body = await readBody(req);
+      json(res, 200, dbserverWorkbench.saveRecord(body));
+    } catch (e) {
+      json(res, e.status || 400, { error: e.message, backup: e.backup });
+    }
+    return;
+  }
+
+  if (req.method === 'POST' && pathname === '/api/config/dbserver/delete') {
+    try {
+      const body = await readBody(req);
+      json(res, 200, dbserverWorkbench.deleteRecord(body));
+    } catch (e) {
+      json(res, e.status || 400, { error: e.message, backup: e.backup });
+    }
+    return;
+  }
+
+  if (req.method === 'POST' && pathname === '/api/config/dbserver/clone') {
+    try {
+      const body = await readBody(req);
+      json(res, 200, dbserverWorkbench.cloneRecord(body));
+    } catch (e) {
+      json(res, e.status || 400, { error: e.message, backup: e.backup });
     }
     return;
   }

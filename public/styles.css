@@ -164,6 +164,8 @@ button, input, textarea { font-family: inherit; font-size: inherit; color: inher
   white-space: nowrap;
 }
 .work-issue.err { background: #4a1d22; color: #ff9b9b; }
+.data-tab .work-issues { display: inline-flex; margin-left: 6px; vertical-align: 1px; }
+.data-tab .work-issue { vertical-align: top; }
 .side-body {
   flex: 1;
   display: flex;
@@ -2795,3 +2797,19 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 #dbsvDetail .tsk-section-head .mon-sev { margin-right: 4px; }
 #dbsvNavList .file-item .fname { overflow: hidden; text-overflow: ellipsis; }
 .dbsv-detail-table td:first-child { width: 110px; color: #7f8da3; white-space: nowrap; }
+.dbsv-strs { margin-top: 10px; border-top: 1px dashed #2a3446; padding-top: 10px; }
+.dbsv-strs-head { font-size: 12px; font-weight: 600; color: #a9b7cc; }
+.dbsv-strs-head .fmeta { margin-left: 8px; font-weight: 400; }
+.dbsv-str-list { margin-top: 6px; max-height: 180px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.dbsv-str { display: flex; gap: 10px; align-items: baseline; font-size: 12px; }
+.dbsv-str-off { flex: none; min-width: 56px; font-family: Consolas, monospace; font-size: 11px; color: #6b7f9c; }
+.dbsv-str-text { color: #d7dfec; word-break: break-all; user-select: text; }
+.dbsv-hexbar { margin-top: 10px; }
+.dbsv-hex { margin: 8px 0 0; padding: 10px 12px; background: #10141d; border: 1px solid #2a3446; border-radius: 6px; max-height: 300px; overflow: auto; white-space: pre; font-family: Consolas, 'Courier New', monospace; font-size: 11.5px; line-height: 1.45; color: #9fb0c8; user-select: text; }
+.dbsv-form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.dbsv-fld { display: flex; align-items: center; gap: 10px; }
+.dbsv-fld span { flex: none; width: 70px; color: #7f8da3; font-size: 12px; }
+.dbsv-fld input { flex: 1; max-width: 320px; background: #0f141c; border: 1px solid #2a3446; border-radius: 6px; padding: 6px 8px; outline: none; color: #cfd9e8; }
+.dbsv-fld input:focus { border-color: #3f7df0; }
+.dbsv-form-actions { display: flex; gap: 8px; }
+.dbsv-form .fmeta { margin-top: 0; }

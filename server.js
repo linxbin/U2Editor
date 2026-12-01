@@ -255,7 +255,7 @@ const healthWorkbench = healthWorkData.create({
 
 const backupsWorkbench = backupsData.create({ envirDir: ENVIR_DIR });
 
-const dbserverWorkbench = dbserverData.create({ dbserverDir: DBSERVER_DIR });
+const dbserverWorkbench = dbserverData.create({ dbserverDir: DBSERVER_DIR, itemNameOf });
 
 const npcCreator = npcCreatorData.create({
   npcFile: NPC_FILE,
@@ -446,6 +446,7 @@ let cachedMonsterNames = null;
 let cachedItemNames = null;
 let cachedItemIndex = null;
 let cachedItemModes = null;
+let cachedItemNameByIdx = null;
 let cachedMagicNames = null;
 let cachedMapCodes = null;
 
@@ -491,6 +492,20 @@ function itemModes() {
     }
   }
   return cachedItemModes;
+}
+
+// 物品 Idx → 名称(玩家存档 Mir.db blob 里物品槽只存 wIndex)。
+function itemNameOf(idx) {
+  if (!cachedItemNameByIdx) {
+    const { rows } = dbe.loadDb(path.join(DB_DIR, 'stditems.db'));
+    cachedItemNameByIdx = new Map();
+    for (const row of rows) {
+      const id = Number(row.Idx);
+      const name = row.Name == null ? '' : String(row.Name).trim();
+      if (name && id >= 0 && !cachedItemNameByIdx.has(id)) cachedItemNameByIdx.set(id, name);
+    }
+  }
+  return cachedItemNameByIdx.get(Number(idx)) || null;
 }
 
 function magicNames() {
@@ -821,6 +836,7 @@ function invalidateState() {
 function invalidateItemConsumers() {
   cachedItemNames = null;
   cachedItemIndex = null;
+  cachedItemNameByIdx = null;
   const list = [
     itemWorkbench, dropWorkbench, shopWorkbench, npcWorkbench, taskWorkbench,
     starterWorkbench, castleWorkbench, textWorkbench, activityWorkbench,
@@ -835,6 +851,7 @@ function invalidateAll() {
   cachedItemNames = null;
   cachedItemIndex = null;
   cachedItemModes = null;
+  cachedItemNameByIdx = null;
   cachedMagicNames = null;
   cachedMapCodes = null;
   const list = [

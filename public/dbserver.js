@@ -10,12 +10,14 @@ const DBSV = {
   stale: true,
   loading: false,
   src: 'fdb',
+  viewTab: 'data',
   navQ: '',
   group: 'all',
   qC: '',
   selected: null,
-  edit: false,
+  edit: null,
   cloning: false,
+  tab: 'info',
   mismatchOnly: false,
   maps: null
 };
@@ -118,20 +120,31 @@ function dbsvRenderSummary(d, idx) {
   box.innerHTML = '<div class="act-cards hw-cards">' + cards.map((c) =>
     '<div class="act-card' + (c.drill && DBSV.mismatchOnly ? ' selected' : '') + '"' +
     (c.drill ? ' data-dbsv-card="' + c.drill + '" title="点击只看存在账号不一致的角色"' : '') + '><div class="act-card-head"><strong>' + dbsvEsc(c.label) + '</strong></div>' +
-    '<div class="hw-num">' + dbsvEsc(c.value) + '</div></div>').join('') + '</div>' +
-    '<div class="side-note" style="margin:8px 2px 0;">' + dbsvFileInfo(d.accounts) + '<br>' + dbsvFileInfo(d.chars) + '</div>';
+    '<div class="hw-num">' + dbsvEsc(c.value) + '</div></div>').join('') + '</div>';
 }
 
-function dbsvRenderIssues(d) {
-  const box = dbsvEl('dbsvIssues');
-  if (!box) return;
+function dbsvRenderHealth(d) {
+  const badge = dbsvEl('dbsvHealthBadge');
+  const stats = dbsvEl('dbsvHealthStats');
+  const box = dbsvEl('dbsvHealthList');
+  if (!stats || !box) return;
   const issues = Array.isArray(d.issues) ? d.issues : [];
+  const counts = { error: 0, warn: 0, info: 0 };
+  for (const it of issues) counts[it && it.severity] = (counts[it && it.severity] || 0) + 1;
+  if (badge) {
+    badge.innerHTML = (counts.error ? '<span class="work-issue err">' + counts.error + '</span>' : '') +
+      (counts.warn ? '<span class="work-issue">' + counts.warn + '</span>' : '');
+  }
+  const files = '<div class="fmeta dbsv-health-files">' + dbsvFileInfo(d.accounts) + '<br>' + dbsvFileInfo(d.chars) + '</div>';
   if (!issues.length) {
-    box.innerHTML = '';
+    stats.innerHTML = files;
+    box.innerHTML = '<div class="mpw-empty">没有发现账号与角色存档问题。</div>';
     return;
   }
+  stats.innerHTML = '<div class="dbsv-health-note">' + issues.length + ' 项检查结果 · ' +
+    counts.error + ' 错误 / ' + counts.warn + ' 警告 / ' + counts.info + ' 提示</div>' + files;
   const sevLabel = { error: '错误', warn: '警告', info: '提示' };
-  box.innerHTML = '<div class="mon-issues">' + issues.map((it) => {
+  box.innerHTML = issues.map((it) => {
     const locate = it && it.index != null
       ? '<button type="button" class="btn small" data-dbsv-locate="' + it.index + '" title="跳转到该记录的详情">定位 #' + it.index + '</button>'
       : '';
@@ -139,7 +152,25 @@ function dbsvRenderIssues(d) {
       dbsvBadge(sevLabel[it.severity] || it.severity, it.severity) +
       '<div class="mon-issue-body"><div class="mon-issue-msg">' + dbsvEsc(it.message || it) + '</div></div>' +
       locate + '</div>';
-  }).join('') + '</div>';
+  }).join('');
+}
+
+function dbsvRenderViewTabs() {
+  document.querySelectorAll('#dbsvTabs [data-dbsv-view-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.dbsvViewTab === DBSV.viewTab);
+  });
+  const panes = { data: 'dbsvDataPane', health: 'dbsvHealthPane' };
+  Object.keys(panes).forEach((key) => {
+    const el = dbsvEl(panes[key]);
+    if (el) el.classList.toggle('hidden', key !== DBSV.viewTab);
+  });
+}
+
+function dbsvSelectViewTab(tab) {
+  if (tab !== 'data' && tab !== 'health') return;
+  if (DBSV.viewTab === tab) return;
+  DBSV.viewTab = tab;
+  dbsvRenderViewTabs();
 }
 
 function dbsvRenderNav(d, idx) {
@@ -247,32 +278,37 @@ function dbsvMapOptions() {
     '<option value="' + dbsvEsc(m.value) + '">' + dbsvEsc(m.label || '') + '</option>').join('');
 }
 
-// 实时校验编辑/克隆表单的角色名:空名、首尾空白、与库内重名(编辑排除自身,克隆含模板)。
+// 实时校验编辑/克隆表单的名字字段:空值、首尾空白、与库内重名(编辑排除自身,克隆含模板)。
+// Mir 区编辑校验角色名,hum 区编辑校验 hum 用户名。
 function dbsvValidateNameLive() {
   const warn = dbsvEl('dbsvNameWarn');
   const detail = dbsvEl('dbsvDetail');
   if (!warn || !detail || !DBSV.selected || !DBSV.selected.data) return;
-  const input = detail.querySelector('[data-dbsv-fld="name"]');
-  if (!input) return;
   const rec = DBSV.selected.data;
+  const isHum = DBSV.edit === 'hum';
+  const label = isHum ? '用户名' : '角色名';
+  const input = detail.querySelector('[data-dbsv-fld="' + (isHum ? 'user' : 'name') + '"]');
+  if (!input) return;
   const value = input.value;
   const exclude = DBSV.cloning ? -1 : rec.index;
   let msg = '';
   let level = 'warn';
   if (!value.trim()) {
-    msg = DBSV.cloning ? '请输入新角色名。' : '角色名不能为空。';
+    msg = DBSV.cloning ? '请输入新角色名。' : (label + '不能为空。');
   } else if (value !== value.trim() || /[\u0000-\u001f\u007f]/.test(value)) {
-    msg = '角色名不能包含控制字符或以空白开头/结尾。';
+    msg = label + '不能包含控制字符或以空白开头/结尾。';
     level = 'err';
   } else {
     let dup = -1;
     const key = value.toLowerCase();
-    for (const r of DBSV.data.chars.records) {
-      const name = r.fields.name || '';
+    const recs = isHum ? DBSV.data.accounts.records : DBSV.data.chars.records;
+    const fld = isHum ? 'user' : 'name';
+    for (const r of recs) {
+      const name = r.fields[fld] || '';
       if (name && name.toLowerCase() === key && r.index !== exclude) { dup = r.index; break; }
     }
     if (dup >= 0) {
-      msg = '角色名与 #' + dup + ' 重复(忽略大小写),保存会被拒绝。';
+      msg = label + '与 #' + dup + ' 重复(忽略大小写),保存会被拒绝。';
       level = 'err';
     }
   }
@@ -283,29 +319,72 @@ function dbsvValidateNameLive() {
   if (saveBtn) saveBtn.disabled = !!msg;
 }
 
+function dbsvBlobPane(blob) {
+  const savedAt = blob.savedAt
+    ? new Date(blob.savedAt).toLocaleString('zh-CN', { hour12: false })
+    : '(未解析)';
+  const stats = [
+    ['等级', blob.level + ' 级'],
+    ['金币', Number(blob.gold).toLocaleString('zh-CN')],
+    ['生命', blob.hp + ' / ' + blob.maxHp],
+    ['魔法', blob.mp + ' / ' + blob.maxMp],
+    ['下线坐标', blob.x + ', ' + blob.y],
+    ['最后保存', savedAt]
+  ].map(([k, v]) => '<div class="dbsv-blob-stat"><span class="dbsv-blob-k">' + dbsvEsc(k) +
+    '</span><span>' + dbsvEsc(v) + '</span></div>').join('');
+  const itemRow = (it, slotLabel) =>
+    '<tr><td>' + dbsvEsc(slotLabel) + '</td><td>' + (it.name ? dbsvEsc(it.name) : '#' + it.wIndex + dbsvBadge('未知物品', 'warn')) + '</td><td>' +
+    (it.duraMax ? it.dura + ' / ' + it.duraMax : '-') + '</td><td class="muted">' +
+    (it.makeIndex ? it.makeIndex.toString(16).toUpperCase() : '-') + '</td></tr>';
+  const parts = [];
+  const bySlot = new Map(blob.items.map((it) => [it.slot, it]));
+  const equips = [];
+  for (let s = 0; s < 13; s++) equips.push(bySlot.get(s) || null);
+  const equipRows = equips.map((it, s) => it
+    ? itemRow(it, '#' + s)
+    : '<tr><td>#' + s + '</td><td class="muted">(空)</td><td>-</td><td class="muted">-</td></tr>').join('');
+  const itemTable = (rows) =>
+    '<table class="tsk-table"><thead><tr><th>槽位</th><th>物品</th><th>持久</th><th>MakeIndex</th></tr></thead><tbody>' +
+    rows + '</tbody></table>';
+  parts.push('<div class="dbsv-pane-head"><h4>装备</h4><span class="fmeta">' +
+    blob.items.filter((i) => i.area === 'equip').length + ' / 13 位</span></div>' +
+    itemTable(equipRows));
+  for (const [area, label] of [['bag', '背包'], ['extra', '扩展槽位(仓库 / 寄售等)']]) {
+    const rows = blob.items.filter((i) => i.area === area).map((i) => itemRow(i, '#' + i.slot)).join('');
+    if (!rows) continue;
+    parts.push('<div class="dbsv-pane-head"><h4>' + label + '</h4><span class="fmeta">' +
+      blob.items.filter((i) => i.area === area).length + ' 件</span></div>' + itemTable(rows));
+  }
+  return '<div class="dbsv-pane-note">Mir.db 存档解析 · 等级 / 金币为逆向推断,如与游戏内不符请反馈</div>' +
+    '<div class="dbsv-blob-stats">' + stats + '</div>' + parts.join('');
+}
+
 function dbsvRenderDetail() {
   const box = dbsvEl('dbsvDetail');
   if (!box) return;
   if (!DBSV.selected || !DBSV.selected.data) {
     box.innerHTML = '';
+    box.hidden = true;
     return;
   }
-  const rec = DBSV.selected.data;
-  const labelMap = {
-    user: '用户名', nick: '用户名副本', account: rec.file === 'chars' ? '所属账号' : '登录账号',
-    name: '角色名', mapA: '地图 A', mapB: '地图 B'
-  };
+  box.hidden = false;
+  const rec = DBSV.selected.data; // 详情恒以角色(chars)为主体
   const stable = dbsvStructStable();
-  const actions = rec.file === 'chars' ? (
-    (DBSV.edit ? '' : '<button class="btn small" id="btnDbsvEdit">编辑</button>') +
-    '<button class="btn small" id="btnDbsvClone"' + (stable ? '' : ' disabled title="文件存在未写完的记录,暂不能克隆"') + '>克隆</button>' +
-    '<button class="btn small danger" id="btnDbsvDelete"' + (stable ? '' : ' disabled title="文件存在未写完的记录,暂不能删除"') + '>删除</button>'
-  ) : '';
-  const parts = [];
-  const body = [];
-  if (DBSV.edit && rec.file === 'chars') {
+  const MIR_LABELS = { name: '角色名', mapA: '地图 A', mapB: '地图 B', account: '所属账号' };
+  const HUM_LABELS = { user: '用户名', nick: '用户名副本', account: '登录账号' };
+  const hasBlob = !!rec.blob;
+  if (DBSV.tab !== 'info' && DBSV.tab !== 'raw' && !(DBSV.tab === 'blob' && hasBlob)) DBSV.tab = 'info';
+
+  // 基本信息 pane:Mir 区块与 hum 区块同级,各自带编辑按钮(表格原地变表单,互斥编辑)
+  const info = [];
+  info.push('<div class="dbsv-pane-head"><h4>角色库 Mir.db · 记录 #' + rec.index + '</h4>' +
+    '<span class="fmeta">偏移 ' + rec.offset + ' · 长度 ' + rec.length + 'B' +
+    (rec.truncated ? ' · ' + dbsvBadge('尾部不完整', 'warn') : '') + '</span>' +
+    '<div class="spacer"></div>' +
+    (DBSV.edit === 'mir' ? '' : '<button class="btn small" data-dbsv-edit="mir">编辑</button>') + '</div>');
+  if (DBSV.edit === 'mir') {
     const f = rec.fields;
-    body.push('<div class="dbsv-form">' +
+    info.push('<div class="dbsv-form">' +
       dbsvFieldInput('角色名', 'name', f.name || '') +
       '<div class="dbsv-name-warn" id="dbsvNameWarn" hidden></div>' +
       dbsvFieldInput('地图 A', 'mapA', f.mapA || '', 'dbsvMapList') +
@@ -317,38 +396,37 @@ function dbsvRenderDetail() {
       '<div class="fmeta">改名会同步更新 hum.db 的用户名与副本,改登录账号会同步两库;未解析的存档数据不会改动。地图输入框可从下拉选择已注册的地图编号。</div></div>');
   } else {
     const fieldRows = Object.keys(rec.fields).map((k) =>
-      '<tr><td>' + dbsvEsc(labelMap[k] || k) + '</td><td>' + dbsvEsc(rec.fields[k] || '（空）') + '</td></tr>').join('');
-    body.push('<table class="tsk-table dbsv-detail-table"><tbody>' + fieldRows + '</tbody></table>');
+      '<tr><td>' + dbsvEsc(MIR_LABELS[k] || k) + '</td><td>' + dbsvEsc(rec.fields[k] || '（空）') + '</td></tr>').join('');
+    info.push('<table class="tsk-table dbsv-detail-table"><tbody>' + fieldRows + '</tbody></table>');
   }
-  if (rec.strings && rec.strings.length) {
-    const items = rec.strings.map((s) =>
-      '<div class="dbsv-str"><span class="dbsv-str-off">+0x' +
-      s.offset.toString(16).toUpperCase().padStart(4, '0') +
-      '</span><span class="dbsv-str-text">' + dbsvEsc(s.text) + '</span></div>').join('');
-    body.push('<div class="dbsv-strs"><div class="dbsv-strs-head">可见字符串 · ' + rec.strings.length +
-      ' 处<span class="fmeta">自动扫描记录内的 GBK / ASCII 文本</span></div><div class="dbsv-str-list">' +
-      items + '</div></div>');
+  const hum = DBSV.selected.hum;
+  if (hum) {
+    info.push('<div class="dbsv-pane-head"><h4>对应 hum.db 索引记录 · #' + hum.index + '</h4>' +
+      '<span class="fmeta">偏移 ' + hum.offset + ' · 长度 ' + hum.length + 'B</span>' +
+      '<div class="spacer"></div>' +
+      (DBSV.edit === 'hum' ? '' : '<button class="btn small" data-dbsv-edit="hum">编辑</button>') + '</div>');
+    if (DBSV.edit === 'hum') {
+      const f = hum.fields;
+      info.push('<div class="dbsv-form">' +
+        dbsvFieldInput('用户名', 'user', f.user || '') +
+        '<div class="dbsv-name-warn" id="dbsvNameWarn" hidden></div>' +
+        dbsvFieldInput('用户名副本', 'nick', f.nick || '') +
+        dbsvFieldInput('登录账号', 'account', f.account || '') +
+        '<div class="dbsv-form-actions"><button class="btn small primary" id="btnDbsvSave">保存修改</button>' +
+        '<button class="btn small" id="btnDbsvCancelEdit">取消</button></div>' +
+        '<div class="fmeta">直接修改 hum.db 索引记录,不会同步 Mir.db,用于修复两库不一致(如体检中的「用户名与角色名不一致」)。用户名需全库唯一;用户名副本是引擎保存时的冗余备份,一般与用户名相同。</div></div>');
+    } else {
+      const humRows = Object.keys(hum.fields).map((k) =>
+        '<tr><td>' + dbsvEsc(HUM_LABELS[k] || k) + '</td><td>' + dbsvEsc(hum.fields[k] || '（空）') + '</td></tr>').join('');
+      info.push('<table class="tsk-table dbsv-detail-table"><tbody>' + humRows + '</tbody></table>');
+    }
+  } else {
+    info.push('<div class="dbsv-pane-head"><h4>对应 hum.db 索引记录</h4></div>' +
+      '<div class="fmeta">hum.db 无同序号记录(孤儿索引,或两库记录数不一致),无法编辑。</div>');
   }
-  body.push('<div class="dbsv-hexbar"><button class="btn small" id="btnDbsvHex" type="button">显示完整二进制（' +
-    rec.length + ' B）</button><pre class="dbsv-hex hidden" id="dbsvHexBox"></pre></div>');
-  parts.push('<div class="tsk-section"><div class="tsk-section-head"><h4>' + dbsvEsc(rec.label) +
-    ' · 记录 #' + rec.index + '</h4>' +
-    '<span class="fmeta">偏移 ' + rec.offset + ' · 长度 ' + rec.length + 'B</span>' +
-    (rec.truncated ? ' ' + dbsvBadge('尾部不完整', 'warn') : '') +
-    '<div class="spacer"></div>' + actions +
-    '<button class="btn small" id="btnDbsvCloseDetail">关闭</button></div>' +
-    body.join('') + '</div>');
-  if (DBSV.selected.hum) {
-    const hum = DBSV.selected.hum;
-    const humRows = Object.keys(hum.fields).map((k) =>
-      '<tr><td>' + dbsvEsc(labelMap[k] || k) + '</td><td>' + dbsvEsc(hum.fields[k] || '（空）') + '</td></tr>').join('');
-    parts.push('<div class="tsk-section"><div class="tsk-section-head"><h4>对应 hum.db 索引记录 · #' +
-      hum.index + '</h4><span class="fmeta">' + dbsvEsc(hum.label) + '</span></div>' +
-      '<table class="tsk-table dbsv-detail-table"><tbody>' + humRows + '</tbody></table></div>');
-  }
-  if (DBSV.cloning && rec.file === 'chars') {
+  if (DBSV.cloning) {
     const f = rec.fields;
-    parts.push('<div class="tsk-section"><div class="tsk-section-head"><h4>克隆新角色</h4>' +
+    info.push('<div class="dbsv-pane-head" id="dbsvCloneHead"><h4>克隆新角色</h4>' +
       '<span class="fmeta">以 #' + rec.index + '「' + dbsvEsc(rec.fields.name) + '」为模板</span></div>' +
       '<div class="dbsv-form">' +
       dbsvFieldInput('新角色名', 'name', '') +
@@ -356,9 +434,52 @@ function dbsvRenderDetail() {
       dbsvFieldInput('登录账号', 'account', f.account || '') +
       '<div class="dbsv-form-actions"><button class="btn small primary" id="btnDbsvCloneSave">创建角色</button>' +
       '<button class="btn small" id="btnDbsvCloneCancel">取消</button></div>' +
-      '<div class="fmeta">复制模板记录的全部存档数据(装备/技能等一并复制),仅改名字与登录账号,追加到两库末尾。</div></div></div>');
+      '<div class="fmeta">复制模板记录的全部存档数据(装备/技能等一并复制),仅改名字与登录账号,追加到两库末尾。</div></div>');
   }
-  box.innerHTML = parts.join('');
+
+  // 存档数据 pane
+  const blobHtml = hasBlob ? dbsvBlobPane(rec.blob) : '';
+
+  // 字符串与二进制 pane
+  const raw = [];
+  if (rec.strings && rec.strings.length) {
+    const items = rec.strings.map((s) =>
+      '<div class="dbsv-str"><span class="dbsv-str-off">+0x' +
+      s.offset.toString(16).toUpperCase().padStart(4, '0') +
+      '</span><span class="dbsv-str-text">' + dbsvEsc(s.text) + '</span></div>').join('');
+    raw.push('<div class="dbsv-strs"><div class="dbsv-strs-head">可见字符串 · ' + rec.strings.length +
+      ' 处<span class="fmeta">自动扫描记录内的 GBK / ASCII 文本</span></div><div class="dbsv-str-list">' +
+      items + '</div></div>');
+  } else {
+    raw.push('<div class="fmeta">未扫描到可读文本。</div>');
+  }
+  raw.push('<div class="dbsv-hexbar"><button class="btn small" id="btnDbsvHex" type="button">显示完整二进制（' +
+    rec.length + ' B）</button><pre class="dbsv-hex hidden" id="dbsvHexBox"></pre></div>');
+
+  const tabs = [
+    ['info', '基本信息'],
+    ...(hasBlob ? [['blob', '存档数据']] : []),
+    ['raw', '字符串与二进制']
+  ];
+  const panes = [
+    ['info', info.join('')],
+    ...(hasBlob ? [['blob', blobHtml]] : []),
+    ['raw', raw.join('')]
+  ];
+  box.innerHTML = '<div class="tsk-section dbsv-detail">' +
+    '<div class="dbsv-detail-head">' +
+      '<div class="seg dbsv-detail-tabs">' + tabs.map(([k, label]) =>
+        '<button class="btn small' + (DBSV.tab === k ? ' active' : '') + '" data-dbsv-tab="' + k + '">' + label + '</button>'
+      ).join('') + '</div>' +
+      '<div class="spacer"></div>' +
+      '<button class="btn small" id="btnDbsvClone"' + (stable ? '' : ' disabled title="文件存在未写完的记录,暂不能克隆"') + '>克隆</button>' +
+      '<button class="btn small danger" id="btnDbsvDelete"' + (stable ? '' : ' disabled title="文件存在未写完的记录,暂不能删除"') + '>删除</button>' +
+      '<button class="btn small" id="btnDbsvCloseDetail">关闭</button>' +
+    '</div>' +
+    '<div class="dbsv-detail-body">' + panes.map(([k, html]) =>
+      '<div class="dbsv-detail-pane" data-dbsv-pane="' + k + '"' + (DBSV.tab === k ? '' : ' hidden') + '>' + html + '</div>'
+    ).join('') + '</div>' +
+    '</div>';
   dbsvValidateNameLive();
 }
 
@@ -366,8 +487,9 @@ function dbsvRender() {
   const d = DBSV.data;
   if (!d) return;
   const idx = dbsvBuildIndex(d);
+  dbsvRenderViewTabs();
   dbsvRenderSummary(d, idx);
-  dbsvRenderIssues(d);
+  dbsvRenderHealth(d);
   dbsvRenderDetail();
   dbsvRenderNav(d, idx);
   dbsvRenderChars(d, idx);
@@ -406,7 +528,7 @@ async function dbsvLoad(refresh) {
     const qs = '?dir=' + encodeURIComponent(DBSV.src) + (refresh ? '&refresh=1' : '');
     DBSV.data = await api('/api/config/dbserver' + qs);
     DBSV.selected = null;
-    DBSV.edit = false;
+    DBSV.edit = null;
     DBSV.cloning = false;
     DBSV.mismatchOnly = false;
     DBSV.stale = false;
@@ -430,7 +552,7 @@ async function dbsvWriteError(e) {
     toast('写入被拒绝:' + e.message + extra, 'err');
   } else if (e && e.status === 409) {
     toast(e.message + '\n正在重新加载最新数据。', 'warn');
-    DBSV.edit = false;
+    DBSV.edit = null;
     DBSV.cloning = false;
     await dbsvLoad(true);
   } else {
@@ -440,7 +562,7 @@ async function dbsvWriteError(e) {
 
 async function dbsvSaveEdits() {
   const rec = DBSV.selected && DBSV.selected.data;
-  if (!rec || rec.file !== 'chars') return;
+  if (!rec) return;
   const box = dbsvEl('dbsvDetail');
   const changes = {};
   if (box) {
@@ -448,16 +570,28 @@ async function dbsvSaveEdits() {
       changes[input.dataset.dbsvFld] = input.value;
     }
   }
-  const hum = DBSV.selected.hum;
-  const expected = { name: rec.fields.name, mapA: rec.fields.mapA, mapB: rec.fields.mapB, account: rec.fields.account };
-  if (hum) { expected.user = hum.fields.user; expected.nick = hum.fields.nick; }
+  let body;
+  if (DBSV.edit === 'hum') {
+    const hum = DBSV.selected.hum;
+    if (!hum) return;
+    body = {
+      dir: DBSV.src, file: 'accounts', index: rec.index, changes,
+      expected: { user: hum.fields.user, nick: hum.fields.nick, account: hum.fields.account },
+      token: DBSV.data ? DBSV.data.token : ''
+    };
+  } else {
+    const expected = { name: rec.fields.name, mapA: rec.fields.mapA, mapB: rec.fields.mapB, account: rec.fields.account };
+    const hum = DBSV.selected.hum;
+    if (hum) { expected.user = hum.fields.user; expected.nick = hum.fields.nick; }
+    body = { dir: DBSV.src, index: rec.index, changes, expected, token: DBSV.data ? DBSV.data.token : '' };
+  }
   try {
     const res = await api('/api/config/dbserver/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dir: DBSV.src, index: rec.index, changes, expected, token: DBSV.data ? DBSV.data.token : '' })
+      body: JSON.stringify(body)
     });
-    DBSV.edit = false;
+    DBSV.edit = null;
     dbsvToastResult(res, '已保存修改。');
     await dbsvLoad(true);
     await dbsvOpenRecord('chars', rec.index);
@@ -542,11 +676,10 @@ async function dbsvOpenRecord(file, index) {
       }
     }
     DBSV.selected = { file, index, data, hum };
-    DBSV.edit = false;
+    DBSV.edit = null;
     DBSV.cloning = false;
+    DBSV.tab = 'info';
     dbsvRenderDetail();
-    const detail = dbsvEl('dbsvDetail');
-    if (detail) detail.scrollIntoView({ block: 'nearest' });
   } catch (e) {
     if (typeof toast === 'function') toast('读取记录失败：' + e.message, 'err');
   }
@@ -587,11 +720,20 @@ function dbsvBind() {
       }
     });
   }
-  const issuesBox = dbsvEl('dbsvIssues');
-  if (issuesBox) {
-    issuesBox.addEventListener('click', (e) => {
+  const tabs = dbsvEl('dbsvTabs');
+  if (tabs) {
+    tabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-dbsv-view-tab]');
+      if (!btn) return;
+      dbsvSelectViewTab(btn.dataset.dbsvViewTab);
+    });
+  }
+  const healthBox = dbsvEl('dbsvHealthPane');
+  if (healthBox) {
+    healthBox.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-dbsv-locate]');
       if (!btn) return;
+      dbsvSelectViewTab('data');
       dbsvOpenRecord('chars', Number(btn.dataset.dbsvLocate)).catch(() => {});
     });
   }
@@ -604,7 +746,7 @@ function dbsvBind() {
       if (group === DBSV.group) return;
       DBSV.group = group;
       DBSV.selected = null;
-      DBSV.edit = false;
+      DBSV.edit = null;
       DBSV.cloning = false;
       if (DBSV.data) dbsvRender();
     });
@@ -633,12 +775,26 @@ function dbsvBind() {
   const detail = dbsvEl('dbsvDetail');
   if (detail) {
     detail.addEventListener('input', (e) => {
-      if (e.target.matches('[data-dbsv-fld="name"]')) dbsvValidateNameLive();
+      if (e.target.matches('[data-dbsv-fld="name"], [data-dbsv-fld="user"]')) dbsvValidateNameLive();
     });
     detail.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-dbsv-tab]');
+      if (tabBtn && tabBtn.dataset.dbsvTab !== DBSV.tab) {
+        DBSV.tab = tabBtn.dataset.dbsvTab;
+        dbsvRenderDetail();
+        return;
+      }
+      const editBtn = e.target.closest('[data-dbsv-edit]');
+      if (editBtn) {
+        DBSV.edit = editBtn.dataset.dbsvEdit === 'hum' ? 'hum' : 'mir';
+        DBSV.cloning = false;
+        DBSV.tab = 'info';
+        dbsvRenderDetail();
+        return;
+      }
       if (e.target.closest('#btnDbsvCloseDetail')) {
         DBSV.selected = null;
-        DBSV.edit = false;
+        DBSV.edit = null;
         DBSV.cloning = false;
         dbsvRenderDetail();
         return;
@@ -657,14 +813,8 @@ function dbsvBind() {
         }
         return;
       }
-      if (e.target.closest('#btnDbsvEdit')) {
-        DBSV.edit = !DBSV.edit;
-        DBSV.cloning = false;
-        dbsvRenderDetail();
-        return;
-      }
       if (e.target.closest('#btnDbsvCancelEdit')) {
-        DBSV.edit = false;
+        DBSV.edit = null;
         dbsvRenderDetail();
         return;
       }
@@ -674,8 +824,11 @@ function dbsvBind() {
       }
       if (e.target.closest('#btnDbsvClone')) {
         DBSV.cloning = true;
-        DBSV.edit = false;
+        DBSV.edit = null;
+        DBSV.tab = 'info';
         dbsvRenderDetail();
+        const head = dbsvEl('dbsvCloneHead');
+        if (head) head.scrollIntoView({ block: 'nearest' });
         return;
       }
       if (e.target.closest('#btnDbsvCloneCancel')) {

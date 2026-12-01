@@ -1190,17 +1190,26 @@
           <button id="btnDbsvReload" class="btn">重新加载</button>
         </div>
         <div class="dbsv-readonly">修改前请确认 WooolDBServer 已停止——保存时工具会自动检测进程,运行中将拒绝写入;所有修改自动备份到同级「备份/」目录。修改「历史备份」不会直接影响游戏,需复制回当前数据。</div>
-        <div class="mpw-body">
-          <div class="mpw-pane">
-            <div id="dbsvIssues"></div>
-            <div id="dbsvSummary"></div>
-            <div id="dbsvDetail"></div>
-            <div class="dbsv-chars">
-              <div class="tsk-section-head"><h4>角色</h4><span class="fmeta" id="dbsvCharCount"></span></div>
-              <input id="dbsvCharFilter" class="filter" type="text" placeholder="搜索角色名 / 账号 / 地图..." autocomplete="off">
-              <div id="dbsvChars" class="dbsv-list"></div>
+        <div id="dbsvTabs" class="mon-tabs">
+          <button class="mon-tab active" data-dbsv-view-tab="data">玩家数据</button>
+          <button class="mon-tab" data-dbsv-view-tab="health">配置体检<span class="work-issues" id="dbsvHealthBadge"></span></button>
+        </div>
+        <div id="dbsvDataPane" class="dbsv-data-pane">
+          <div id="dbsvSummary"></div>
+          <div class="mpw-body">
+            <div class="mpw-pane">
+              <div class="dbsv-chars">
+                <div class="tsk-section-head"><h4>角色</h4><span class="fmeta" id="dbsvCharCount"></span></div>
+                <input id="dbsvCharFilter" class="filter" type="text" placeholder="搜索角色名 / 账号 / 地图..." autocomplete="off">
+                <div id="dbsvChars" class="dbsv-list"></div>
+              </div>
             </div>
+            <aside id="dbsvDetail" class="dbsv-side" hidden></aside>
           </div>
+        </div>
+        <div id="dbsvHealthPane" class="dbsv-health-pane hidden">
+          <div id="dbsvHealthStats"></div>
+          <div id="dbsvHealthList" class="mon-issues"></div>
         </div>
       </section>
 

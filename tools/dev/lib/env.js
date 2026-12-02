@@ -27,11 +27,24 @@ function tarCopy(src, dst, excludes) {
   fs.unlinkSync(path.join(TMP, tarFile));
 }
 
+// 一次性用例(.tmp-test/dev-*.js)在 setup 清空时保活,便于失败后重跑
+function stashDevCases() {
+  const stash = [];
+  try {
+    for (const f of fs.readdirSync(TMP)) {
+      if (/^dev-.*\.js$/.test(f)) stash.push({ name: f, buf: fs.readFileSync(path.join(TMP, f)) });
+    }
+  } catch (e) { /* TMP 不存在 */ }
+  return stash;
+}
+
 function setup({ map = false, dbserver = false } = {}) {
+  const stash = stashDevCases();
   fs.rmSync(TMP, { recursive: true, force: true });
   fs.mkdirSync(TMP, { recursive: true });
   tarCopy(REAL_ENVIR, path.join(TMP, 'Envir'), map ? [] : ['map']);
   if (dbserver) tarCopy(REAL_DBSERVER, path.join(TMP, 'DBServer'), []);
+  for (const item of stash) fs.writeFileSync(path.join(TMP, item.name), item.buf);
   return {
     tmpDir: TMP,
     envDir: path.join(TMP, 'Envir'),

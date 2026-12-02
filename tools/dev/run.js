@@ -18,16 +18,42 @@ if (typeof WebSocket !== 'function') {
 const env = require('./lib/env');
 const assert = require('./lib/assert');
 
+function loadCase(name, file, onError) {
+  try {
+    return { name, fn: require(file) };
+  } catch (e) {
+    onError(name + '(加载失败: ' + String(e && e.message ? e.message : e).slice(0, 120) + ')');
+    return { name, fn: async () => { throw new Error('用例加载失败'); } };
+  }
+}
+
 async function main() {
   const argv = process.argv.slice(2);
-  const opts = { map: argv.includes('--map'), dbserver: argv.includes('--dbserver') };
-  const wanted = argv.filter((a) => !a.startsWith('--')).map((a) => a.replace(/\.js$/, ''));
+  const opts = {
+    map: argv.includes('--map'),
+    dbserver: argv.includes('--dbserver'),
+    keep: argv.includes('--keep') // 成功后也保留 .tmp-test(如需查看截图产物);下次运行 setup 自然重置
+  };
+  const wanted = argv.filter((a) => !a.startsWith('--'));
 
   const casesDir = path.join(__dirname, 'cases');
   const all = fs.readdirSync(casesDir).filter((f) => f.endsWith('.js')).sort();
-  const chosen = wanted.length ? all.filter((f) => wanted.includes(f.replace(/\.js$/, ''))) : all;
-  if (wanted.length && !chosen.length) {
-    process.stdout.write(JSON.stringify({ suite: wanted.join(','), error: '未找到用例,可用: ' + all.join(', ') }) + '\n');
+  // wanted 支持两种写法:cases 里的用例名(safety)或任意 .js 文件路径(一次性用例)。
+  // 选中即预加载:.tmp-test 会被 setup 清空,一次性用例文件必须在清理前进内存
+  const chosen = [];
+  let missing = null;
+  if (!wanted.length) {
+    for (const f of all) chosen.push(loadCase(f.replace(/\.js$/, ''), path.join(casesDir, f), (m) => { missing = m; }));
+  } else {
+    for (const w of wanted) {
+      const asFile = path.resolve(w);
+      if (/\.js$/i.test(w) && fs.existsSync(asFile)) chosen.push(loadCase(path.basename(w), asFile, (m) => { missing = m; }));
+      else if (all.includes(w.replace(/\.js$/, '') + '.js')) chosen.push(loadCase(w.replace(/\.js$/, ''), path.join(casesDir, w.replace(/\.js$/, '') + '.js'), (m) => { missing = m; }));
+      else missing = w;
+    }
+  }
+  if (missing) {
+    process.stdout.write(JSON.stringify({ suite: missing, error: '未找到或加载失败,可用: ' + all.map((f) => f.replace(/\.js$/, '')).join(', ') }) + '\n');
     process.exitCode = 1;
     return;
   }
@@ -72,15 +98,14 @@ async function main() {
       }
     };
 
-    for (const file of chosen) {
+    for (const item of chosen) {
       const started = Date.now();
       try {
-        const runCase = require(path.join(casesDir, file));
-        await runCase(ctx);
-        console.log('[run] ' + file + ' 完成,用时 ' + (Date.now() - started) + 'ms');
+        await item.fn(ctx);
+        console.log('[run] ' + item.name + ' 完成,用时 ' + (Date.now() - started) + 'ms');
       } catch (e) {
         crashed = true;
-        assert.fail('case:' + file, (e && e.stack ? e.stack : String(e)).slice(0, 200));
+        assert.fail('case:' + item.name, (e && e.stack ? e.stack : String(e)).slice(0, 200));
       }
     }
   } catch (e) {
@@ -94,8 +119,9 @@ async function main() {
     if (server) await server.stop();
   }
 
-  const ok = assert.summarize(chosen.join(','));
-  env.teardown(crashed); // 失败保留 .tmp-test(last-run.log/server.log)现场
+  const ok = assert.summarize(chosen.map((c) => c.name).join(','));
+  // teardown(keep=true 表示保留):失败或 --keep 时保留 .tmp-test 现场,正常成功即删
+  env.teardown(crashed || opts.keep);
   if (!ok || crashed) process.exitCode = 1;
 }
 

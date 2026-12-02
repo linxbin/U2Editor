@@ -14,6 +14,7 @@ const SCW = {
   tab: 'detail',
   filter: '',
   flag: 'all',
+  kind: 'all',
   query: '',
   search: null,
   searchLoading: false,
@@ -32,6 +33,15 @@ const SCW = {
 
 const SCW_TAB_KEYS = ['detail', 'search', 'health'];
 const SCW_LIST_LIMIT = 400;
+const SCW_KIND_ORDER = ['all', 'task', 'shop', 'npc', 'other'];
+const SCW_KIND_LABELS = { all: '全部', task: '任务', shop: '商店', npc: 'NPC', other: '其他' };
+
+function scwKindOf(row) {
+  if (row.taskCount > 0) return 'task';
+  if (row.shopGoods > 0) return 'shop';
+  if (row.npcCount > 0) return 'npc';
+  return 'other';
+}
 const SCW_SEV = { error: '错误', warn: '警告', info: '提示' };
 const SCW_ISSUE_GROUP = {
   script_unreadable: '读取失败',
@@ -210,6 +220,22 @@ function scwRenderTabs() {
   if (health) health.classList.toggle('hidden', SCW.tab !== 'health');
 }
 
+function scwRenderKindFilter() {
+  const box = scwEl('scwKindFilter');
+  if (!box) return;
+  if (!SCW.data) {
+    box.innerHTML = '';
+    return;
+  }
+  const counts = { all: SCW.data.scripts.length, task: 0, shop: 0, npc: 0, other: 0 };
+  for (const row of SCW.data.scripts) counts[scwKindOf(row)]++;
+  box.innerHTML = SCW_KIND_ORDER
+    .filter((k) => k === 'all' || counts[k] > 0)
+    .map((k) => '<button class="btn small' + (SCW.kind === k ? ' active' : '') + '" data-scw-kind="' + k + '">' +
+      SCW_KIND_LABELS[k] + ' ' + counts[k] + '</button>')
+    .join('');
+}
+
 function scwRenderList() {
   const list = scwEl('scwList');
   const hint = scwEl('scwListHint');
@@ -221,6 +247,7 @@ function scwRenderList() {
   }
   const q = SCW.filter.trim().toLowerCase();
   const rows = SCW.data.scripts.filter((row) => {
+    if (SCW.kind !== 'all' && scwKindOf(row) !== SCW.kind) return false;
     if (SCW.flag === 'issues' && !row.issueCount) return false;
     if (SCW.flag === 'orphan' && !row.orphan) return false;
     return !q || row.name.toLowerCase().includes(q) || row.base.toLowerCase().includes(q) ||
@@ -618,7 +645,7 @@ async function scwSaveEdit() {
       lines: SCW.editText.split('\n')
     });
     scwRenderDetail();
-    scwLoad().then(() => scwRenderList()).catch(() => {});
+    scwLoad().then(() => { scwRenderKindFilter(); scwRenderList(); }).catch(() => {});
   } catch (e) {
     if (e.status === 409) {
       swToastSafe('保存失败：' + e.message + '\n请取消编辑后重新打开脚本再修改', 'err');
@@ -874,6 +901,7 @@ function scwRenderHealth() {
 function scwRenderAll() {
   scwRenderMeta();
   scwRenderTabs();
+  scwRenderKindFilter();
   scwRenderList();
   scwRenderDetail();
   scwRenderSearch();
@@ -1096,6 +1124,18 @@ function scwBindEvents() {
       scwRenderList();
     });
   });
+  const kindBox = scwEl('scwKindFilter');
+  if (kindBox) {
+    kindBox.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-scw-kind]');
+      if (!btn || SCW.kind === btn.dataset.scwKind) return;
+      SCW.kind = btn.dataset.scwKind;
+      document.querySelectorAll('#scwKindFilter [data-scw-kind]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.scwKind === SCW.kind);
+      });
+      scwRenderList();
+    });
+  }
   const list = scwEl('scwList');
   if (list) {
     list.addEventListener('click', (e) => {

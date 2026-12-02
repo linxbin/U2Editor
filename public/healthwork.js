@@ -131,6 +131,9 @@ async function hwLoad(refresh) {
   if (HW.loading) return;
   HW.loading = true;
   hwRenderMeta();
+  // 无数据空态才弹 loading 框;刷新已有数据不打断
+  const box = hwEl('hwLoading');
+  if (box && !HW.data) box.classList.remove('hidden');
   try {
     const data = await api('/api/config/healthwork' + (refresh ? '?refresh=1' : ''));
     HW.data = data;
@@ -139,6 +142,7 @@ async function hwLoad(refresh) {
     hwRenderAll();
   } finally {
     HW.loading = false;
+    if (box) box.classList.add('hidden');
   }
 }
 

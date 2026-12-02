@@ -2872,3 +2872,28 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 .dbsv-detail-pane .tsk-table th { position: sticky; top: 0; background: #121824; z-index: 1; }
 .act-card[data-dbsv-card] { cursor: pointer; transition: border-color 0.15s; }
 .act-card[data-dbsv-card]:hover { border-color: #3f7df0; }
+
+/* 配置体检:加载框 */
+#healthWorkView { position: relative; }
+.hw-loading {
+  position: absolute; inset: 0; z-index: 8;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 20, 28, .7);
+}
+.hw-loading-box {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 22px 34px;
+  background: #141a23;
+  border: 1px solid #263042;
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .45);
+}
+.hw-loading-spinner {
+  width: 26px; height: 26px;
+  border: 3px solid #2a3446;
+  border-top-color: #3f7df0;
+  border-radius: 50%;
+  animation: hw-spin .8s linear infinite;
+}
+.hw-loading-text { color: #9fb0c8; font-size: 12.5px; }
+@keyframes hw-spin { to { transform: rotate(360deg); } }

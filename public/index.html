@@ -1184,10 +1184,8 @@
             <span id="dbsvMeta" class="muted"></span>
           </div>
           <div class="spacer"></div>
-          <div class="seg" id="dbsvSrcGroup">
-            <button class="btn small" data-dbsv-src="fdb">当前数据</button>
-            <button class="btn small" data-dbsv-src="backup">历史备份</button>
-          </div>
+          <div class="seg dbsv-src-group" id="dbsvSrcGroup"></div>
+          <button id="btnDbsvMerge" class="btn">合并角色</button>
           <button id="btnDbsvReload" class="btn">重新加载</button>
         </div>
         <div class="dbsv-readonly">修改前请确认 WooolDBServer 已停止——保存时工具会自动检测进程,运行中将拒绝写入;所有修改自动备份到同级「备份/」目录。修改「历史备份」不会直接影响游戏,需复制回当前数据。</div>
@@ -1206,6 +1204,21 @@
               </div>
             </div>
             <aside id="dbsvDetail" class="dbsv-side" hidden></aside>
+          </div>
+        </div>
+        <div id="dbsvMergePane" class="dbsv-data-pane hidden">
+          <div class="tsk-section-head"><h4>合并角色</h4><span class="fmeta" id="dbsvMergeTarget"></span></div>
+          <div class="dbsv-readonly">把其他数据源的角色整条复制(含全部存档数据)追加到当前数据源末尾。冲突行(角色/账号与目标同名)填写唯一新值后行高亮自动取消,留空算未处理;重复与格式问题只在执行时校验,未通过会自动定位到问题行;账号留空保持原账号,改挂后的账号需在账号服务端已建立才能登录;执行前自动备份两库。</div>
+          <div class="dbsv-merge-toolbar">
+            <label class="dbsv-merge-from">来源数据源 <select id="dbsvMergeFrom" class="filter select"></select></label>
+            <span class="spacer"></span>
+            <button id="btnDbsvMergeClose" class="btn small">返回</button>
+          </div>
+          <div id="dbsvMergeList" class="dbsv-list"></div>
+          <div class="dbsv-merge-actions">
+            <span class="fmeta" id="dbsvMergeHint"></span>
+            <span class="spacer"></span>
+            <button id="btnDbsvMergeRun" class="btn" disabled>执行合并</button>
           </div>
         </div>
         <div id="dbsvHealthPane" class="dbsv-health-pane hidden">

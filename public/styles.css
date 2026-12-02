@@ -207,6 +207,7 @@ select option, select optgroup { background: #151b25; color: #e6edf7; }
 .filter:focus { border-color: #3f7df0; }
 .filter.select { width: 170px; margin-bottom: 0; }
 .seg { display: flex; gap: 4px; }
+.dbsv-src-group { flex-wrap: wrap; }
 .seg .btn.active { background: #1d2b44; border-color: #33518a; color: #fff; }
 .inline-field {
   display: flex; align-items: center; gap: 4px;
@@ -2786,6 +2787,36 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 .dbsv-data-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #dbsvSummary { margin: 10px 12px 0; }
 .dbsv-health-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* 合并角色面板 */
+#dbsvMergePane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#dbsvMergePane .tsk-section-head { margin: 12px 14px 0; }
+.dbsv-merge-toolbar { display: flex; align-items: center; gap: 10px; margin: 10px 14px 0; }
+.dbsv-merge-from { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #a9b7cc; }
+#dbsvMergeList { flex: 1; min-height: 0; overflow: auto; margin: 10px 14px 0; }
+.dbsv-merge-name { margin-left: 8px; width: 180px; padding: 4px 8px; background: #0f141c; border: 1px solid #2a3446; border-radius: 5px; color: #e6edf7; font-size: 12px; outline: none; vertical-align: middle; }
+.dbsv-merge-name:focus { border-color: #3f7df0; }
+#dbsvMergeList tbody tr.dbsv-merge-problem td { background: #2a1216; }
+#dbsvMergeList tbody tr.dbsv-merge-problem td:first-child { box-shadow: inset 3px 0 0 #e05252; }
+#dbsvMergeList td.dbsv-merge-pick { text-align: left; }
+#dbsvMergeList th.dbsv-merge-pick { text-align: left; }
+#dbsvMergeList th.dbsv-merge-pick label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+#dbsvMergeList th.dbsv-merge-pick label input[type="checkbox"] { margin: 0; cursor: pointer; }
+#dbsvMergeList td.dbsv-merge-fix { white-space: nowrap; }
+#dbsvMergeList td.dbsv-merge-fix .mon-sev { margin-right: 8px; vertical-align: middle; }
+#dbsvMergeList td.dbsv-merge-acc { white-space: nowrap; }
+#dbsvMergeList td.dbsv-merge-acc .mon-sev { margin-right: 8px; vertical-align: middle; }
+#dbsvMergeList tbody tr.dbsv-merge-conflict td { background: #1f1a11; border-bottom-color: #2c2618; }
+#dbsvMergeList tbody tr.dbsv-merge-conflict td:first-child { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+#dbsvMergeList tbody tr.dbsv-merge-conflict td:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+.dbsv-merge-tools { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 8px; background: #121824; }
+#dbsvMergeFilter { width: 220px; margin-bottom: 0; }
+#dbsvMergeFilter::placeholder { color: #5d6b82; }
+.dbsv-merge-from select.filter { width: 200px; }
+.dbsv-merge-from select.filter:focus { border-color: #3f7df0; }
+#dbsvMergeCount { font-size: 11.5px; color: #7f8da3; }
+#dbsvMergeList .tsk-table th { position: sticky; top: 38px; background: #121824; z-index: 1; }
+.dbsv-merge-actions { display: flex; align-items: center; gap: 10px; margin: 10px 14px 12px; }
+.dbsv-merge-actions .fmeta { flex: 1; }
 /* 体检页尾部残条修复条 */
 .dbsv-fix-bar { display: flex; align-items: center; gap: 10px; margin: 10px 14px 0; padding: 8px 10px; border: 1px solid #3a4a63; border-radius: 6px; background: #232d3f; font-size: 12px; color: #a9b7cc; }
 .dbsv-fix-bar span { flex: 1; line-height: 1.5; }

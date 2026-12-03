@@ -122,8 +122,7 @@ const NAV_HEALTH_SOURCE = {
   txw: 'textwork',
   stw: 'starterwork',
   petw: 'petwork',
-  gmw: 'gmwork',
-  dbsv: 'dbserver'
+  gmw: 'gmwork'
 };
 function navIssueCounts(target) {
   const summary = S.configs && S.configs.healthwork;

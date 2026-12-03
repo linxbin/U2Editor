@@ -164,7 +164,6 @@ button, input, textarea { font-family: inherit; font-size: inherit; color: inher
   white-space: nowrap;
 }
 .work-issue.err { background: #4a1d22; color: #ff9b9b; }
-.data-tab .work-issues { display: inline-flex; margin-left: 6px; vertical-align: 1px; }
 .data-tab .work-issue { vertical-align: top; }
 .side-body {
   flex: 1;

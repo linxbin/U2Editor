@@ -307,13 +307,13 @@ function grwRenderSkill() {
     grwKv('职业', skill.jobLabel) +
     grwKv('效果类型 EffectType', skill.effectType) +
     grwKv('效果 Effect', skill.effect) +
-    grwKv('吟唱 Spell', skill.spell) +
+    grwKv('基础魔法消耗 Spell', skill.spell) +
     grwKv('延迟 Delay', skill.delay) +
     grwKv('威力 Power', skill.power) +
     grwKv('威力上限 MaxPower', skill.maxPower, skill.maxPower < skill.power ? 'bad' : '') +
-    grwKv('防御 DefSpell', skill.defSpell) +
-    grwKv('防御下限 DefPower', skill.defPower) +
-    grwKv('防御上限 DefMaxPower', skill.defMaxPower) +
+    grwKv('附加魔法消耗 DefSpell', skill.defSpell) +
+    grwKv('附加威力下限 DefPower', skill.defPower) +
+    grwKv('附加威力上限 DefMaxPower', skill.defMaxPower) +
     '</div>';
   const levelRows = [1, 2, 3].map((n) =>
     '<tr><td>' + n + ' 级</td><td>' + grwFmtExact(skill.need[n - 1]) + '</td><td>' +

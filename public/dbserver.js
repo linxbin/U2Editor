@@ -506,10 +506,27 @@ function dbsvRender() {
   }
   const srcGroup = dbsvEl('dbsvSrcGroup');
   if (srcGroup) {
-    srcGroup.innerHTML = (d.sources || []).map((s) =>
-      '<button class="btn small' + (s.key === DBSV.src ? ' active' : '') + '" data-dbsv-src="' +
-      dbsvEsc(s.key) + '" title="' + dbsvEsc(s.dir) + '">' + dbsvEsc(s.label) + '</button>'
-    ).join('');
+    // 当前数据是主按钮,备份源收进下拉,避免备份与当前数据在视觉上同级。
+    const backups = (d.sources || []).filter((s) => s.key !== 'fdb');
+    const onLive = DBSV.src === 'fdb';
+    srcGroup.innerHTML =
+      '<button type="button" class="btn small dbsv-src-live' + (onLive ? ' active' : '') + '" data-dbsv-src="fdb" title="当前游戏数据(FDB)">当前数据</button>' +
+      (backups.length
+        ? '<span class="dbsv-src-sep"></span>' +
+          '<select id="dbsvSrcBackup" class="filter select dbsv-src-backup" title="查看备份数据源">' +
+          '<option value="" disabled' + (onLive ? ' selected' : '') + '>备份源</option>' +
+          backups.map((s) => '<option value="' + dbsvEsc(s.key) + '"' + (s.key === DBSV.src ? ' selected' : '') + '>' +
+            dbsvEsc(s.label) + '</option>').join('') +
+          '</select>'
+        : '');
+  }
+  const banner = dbsvEl('dbsvSrcBanner');
+  if (banner) {
+    const onLive = DBSV.src === 'fdb';
+    banner.classList.toggle('hidden', onLive);
+    if (!onLive) {
+      banner.textContent = '正在查看备份数据「' + d.sourceLabel + '」:修改仅作用于该备份,不会影响游戏;恢复角色请用「合并数据」并选择当前数据为目标。';
+    }
   }
 }
 
@@ -1225,6 +1242,18 @@ async function dbsvOpenRecord(file, index) {
   }
 }
 
+// 数据源切换(当前数据主按钮 / 备份源下拉共用)
+function dbsvSwitchSrc(key) {
+  if (!key || key === DBSV.src) return;
+  DBSV.src = key;
+  DBSV.selected = null;
+  DBSV.group = 'all';
+  if (DBSV.merge) dbsvCloseMerge();
+  dbsvLoad(true).catch((err) => {
+    if (typeof toast === 'function') toast('切换数据源失败：' + err.message, 'err');
+  });
+}
+
 function dbsvBind() {
   const reload = dbsvEl('btnDbsvReload');
   if (reload) {
@@ -1238,14 +1267,10 @@ function dbsvBind() {
   if (srcGroup) {
     srcGroup.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-dbsv-src]');
-      if (!btn || btn.dataset.dbsvSrc === DBSV.src) return;
-      DBSV.src = btn.dataset.dbsvSrc;
-      DBSV.selected = null;
-      DBSV.group = 'all';
-      if (DBSV.merge) dbsvCloseMerge();
-      dbsvLoad(true).catch((err) => {
-        if (typeof toast === 'function') toast('切换数据源失败：' + err.message, 'err');
-      });
+      if (btn) dbsvSwitchSrc(btn.dataset.dbsvSrc);
+    });
+    srcGroup.addEventListener('change', (e) => {
+      if (e.target && e.target.id === 'dbsvSrcBackup') dbsvSwitchSrc(e.target.value);
     });
   }
   const summaryBox = dbsvEl('dbsvSummary');

@@ -2824,6 +2824,10 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 .dbsv-health-files { flex: 0 0 auto; padding: 6px 14px 0; font-size: 11px; color: #6b7a91; word-break: break-all; line-height: 1.6; }
 .dbsv-health-pane .mon-issues { padding: 0 14px 12px; }
 #dbsvSrcGroup .btn.small { padding: 6px 12px; }
+#dbsvSrcGroup { display: flex; align-items: center; gap: 6px; }
+.dbsv-src-sep { width: 1px; height: 18px; background: #263042; flex: 0 0 auto; }
+.dbsv-src-backup { width: 150px; }
+.dbsv-src-banner { margin: 8px 12px 0; padding: 8px 10px; border: 1px solid #263042; border-radius: 6px; background: #3a2f16; color: #f0b429; font-size: 12px; line-height: 1.5; }
 #dbsvDetail.dbsv-side { flex: 0 0 620px; width: 620px; min-width: 0; margin-top: 0; display: flex; flex-direction: column; gap: 10px; }
 #dbsvDetail.dbsv-side[hidden] { display: none; }
 .dbsv-side .dbsv-detail { flex: 1; min-height: 0; max-height: none; }

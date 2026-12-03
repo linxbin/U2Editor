@@ -17,6 +17,10 @@
       </div>
       <button id="btnNavBack" type="button" class="btn" disabled title="返回上一页">← 返回</button>
     </div>
+    <div class="top-search" id="topSearch">
+      <input id="gsInput" type="text" autocomplete="off" spellcheck="false" placeholder="搜索物品 / 怪物 / NPC / 脚本…（Ctrl+K）">
+      <div id="gsPanel" class="gs-panel hidden" role="listbox"></div>
+    </div>
     <div class="top-status">
       <span id="statusText">正在加载...</span>
       <span class="dot" id="dirtyDot" title="有未保存修改"></span>
@@ -1416,5 +1420,6 @@
   <script src="dbserver.js"></script>
   <script src="petwork.js"></script>
   <script src="gmwork.js"></script>
+  <script src="globalsearch.js"></script>
 </body>
 </html>

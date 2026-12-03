@@ -36,6 +36,7 @@ const gmWorkData = require('./lib/gmwork');
 const backupsData = require('./lib/backups');
 const dbserverData = require('./lib/dbserver');
 const dbRefs = require('./lib/dbrefs');
+const globalSearchData = require('./lib/globalsearch');
 
 const APP_DIR = __dirname;
 const ROOT = process.env.DBEDITOR_ROOT
@@ -288,6 +289,18 @@ const dbRefCheck = dbRefs.create({
   itemFile: path.join(DB_DIR, 'stditems.db')
 });
 
+const globalSearch = globalSearchData.create({
+  itemWorkbench,
+  monsterWorkbench,
+  mapWorkbench,
+  npcWorkbench,
+  growthWorkbench,
+  taskWorkbench,
+  scriptWorkbench,
+  textWorkbench,
+  gmcmdcatalog: gmCmdCatalog
+});
+
 const DB_NAME_RE = /^[^\\/:*?"<>|]+\.db$/i;
 const DROP_NAME_RE = /^[^\\/:*?"<>|]+\.txt$/i;
 
@@ -439,6 +452,7 @@ const STATIC = {
   '/dbserver.js': { file: 'dbserver.js', type: 'application/javascript; charset=utf-8' },
   '/petwork.js': { file: 'petwork.js', type: 'application/javascript; charset=utf-8' },
   '/gmwork.js': { file: 'gmwork.js', type: 'application/javascript; charset=utf-8' },
+  '/globalsearch.js': { file: 'globalsearch.js', type: 'application/javascript; charset=utf-8' },
   '/styles.css': { file: 'styles.css', type: 'text/css; charset=utf-8' }
 };
 
@@ -1523,6 +1537,11 @@ async function handle(req, res) {
   if (req.method === 'GET' && pathname === '/api/config/textwork/search') {
     const q = url.searchParams.get('q') || '';
     json(res, 200, textWorkbench.search(q, url.searchParams.get('limit')));
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/search') {
+    json(res, 200, globalSearch.search(url.searchParams.get('q') || '', url.searchParams.get('limit')));
     return;
   }
 

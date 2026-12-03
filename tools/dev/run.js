@@ -78,6 +78,7 @@ async function main() {
       base: server.base,
       envDir: paths.envDir,
       tmpDir: paths.tmpDir,
+      style: require('./lib/style'), // 程序化样式断言:间距/溢出/调色板(AGENTS.md §8 纪律4)
       api: {
         async get(p) {
           const r = await fetch(server.base.replace(/\/$/, '') + p);

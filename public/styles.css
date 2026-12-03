@@ -14,6 +14,7 @@ body {
 button, input, textarea { font-family: inherit; font-size: inherit; color: inherit; }
 
 .topbar {
+  position: relative;
   height: 58px;
   flex: 0 0 58px;
   display: flex;
@@ -2904,11 +2905,12 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 
 /* ---------- 顶栏全局搜索 ---------- */
 .top-search {
-  position: relative;
-  margin-left: 18px;
-  margin-right: 14px;
-  flex: 0 1 360px;
-  min-width: 220px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(220px, 30vw, 440px);
+  z-index: 46; /* transform 生成层叠上下文,需显式高于吸顶表头(2),低于 toast(50) */
 }
 #gsInput {
   width: 100%;
@@ -2925,8 +2927,10 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 .gs-panel {
   position: absolute;
   top: calc(100% + 8px);
-  left: 0;
-  min-width: 400px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max(100%, 400px);
+  max-width: min(480px, 92vw);
   max-height: min(70vh, 460px);
   overflow-y: auto;
   background: #141a23;

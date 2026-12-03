@@ -2786,7 +2786,7 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 .dbsv-data-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #dbsvSummary { margin: 10px 12px 0; }
 .dbsv-health-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-/* 合并角色面板 */
+/* 合并数据面板 */
 #dbsvMergePane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #dbsvMergePane .tsk-section-head { margin: 12px 14px 0; }
 .dbsv-merge-toolbar { display: flex; align-items: center; gap: 10px; margin: 10px 14px 0; }
@@ -2812,6 +2812,7 @@ button.tsk-chip:hover { border-color: #3f7df0; color: #eaf1ff; }
 #dbsvMergeFilter::placeholder { color: #5d6b82; }
 .dbsv-merge-from select.filter { width: 200px; }
 .dbsv-merge-from select.filter:focus { border-color: #3f7df0; }
+.dbsv-merge-arrow { color: #7f8da3; font-size: 13px; }
 #dbsvMergeCount { font-size: 11.5px; color: #7f8da3; }
 #dbsvMergeList .tsk-table th { position: sticky; top: 38px; background: #121824; z-index: 1; }
 .dbsv-merge-actions { display: flex; align-items: center; gap: 10px; margin: 10px 14px 12px; }

@@ -635,7 +635,7 @@ async function dbsvDoClone() {
   }
 }
 
-/* ── 跨数据源合并:目标 = 当前打开的数据源,来源 = 其他任意源 ── */
+/* ── 跨数据源合并:来源与目标都在面板里手动选择(不隐含当前浏览的数据源) ── */
 
 // GBK 字节数近似估算(ASCII 1 字节 / 其余按双字节区),用于改名输入的槽宽预校验。
 function dbsvGbkBytes(text) {
@@ -644,11 +644,12 @@ function dbsvGbkBytes(text) {
   return n;
 }
 
-// 目标库(Mir)现有角色名 → 首个同名记录号,供合并面板冲突预检。
+// 目标库(Mir)现有角色名 → 首个同名记录号,供合并面板冲突预检(目标以面板所选为准)。
 function dbsvMergeConflicts() {
   const map = new Map();
-  if (DBSV.data && DBSV.data.chars) {
-    for (const r of DBSV.data.chars.records) {
+  const tgt = DBSV.merge && DBSV.merge.toData;
+  if (tgt && tgt.chars) {
+    for (const r of tgt.chars.records) {
       const n = (r.fields.name || '').toLowerCase();
       if (n && !map.has(n)) map.set(n, r.index);
     }
@@ -657,7 +658,7 @@ function dbsvMergeConflicts() {
 }
 
 function dbsvOpenMerge() {
-  DBSV.merge = { from: '', data: null, picked: {} };
+  DBSV.merge = { from: '', to: '', data: null, toData: null, picked: {}, loadSeq: 0, loadError: '' };
   DBSV.viewTab = 'data';
   const pane = dbsvEl('dbsvMergePane');
   if (pane) pane.classList.remove('hidden');
@@ -665,16 +666,15 @@ function dbsvOpenMerge() {
   if (dataPane) dataPane.classList.add('hidden');
   const healthPane = dbsvEl('dbsvHealthPane');
   if (healthPane) healthPane.classList.add('hidden');
+  // 两侧都手动选择:用户可能不清楚当前浏览的是哪个源,不做任何默认。
+  const sources = (DBSV.data && DBSV.data.sources) || [];
+  const opts = '<option value="">请选择数据源…</option>' + sources.map((s) =>
+    '<option value="' + dbsvEsc(s.key) + '">' + dbsvEsc(s.label) + '</option>').join('');
   const fromSel = dbsvEl('dbsvMergeFrom');
-  if (fromSel) {
-    const sources = ((DBSV.data && DBSV.data.sources) || []).filter((s) => s.key !== DBSV.src);
-    fromSel.innerHTML = sources.map((s) =>
-      '<option value="' + dbsvEsc(s.key) + '">' + dbsvEsc(s.label) + '</option>').join('');
-    fromSel.value = sources.length ? sources[0].key : '';
-  }
-  const target = dbsvEl('dbsvMergeTarget');
-  if (target) target.textContent = '目标:' + ((DBSV.data && DBSV.data.sourceLabel) || DBSV.src);
-  dbsvMergePickFrom();
+  if (fromSel) { fromSel.innerHTML = opts; fromSel.value = ''; }
+  const toSel = dbsvEl('dbsvMergeTo');
+  if (toSel) { toSel.innerHTML = opts; toSel.value = ''; }
+  dbsvMergeRenderList();
 }
 
 function dbsvCloseMerge() {
@@ -684,23 +684,33 @@ function dbsvCloseMerge() {
   dbsvRenderViewTabs();
 }
 
-async function dbsvMergePickFrom() {
+// 来源/目标任一侧变化:清空勾选与两侧数据,并行重新读取(令牌随读取刷新)。
+// loadSeq 防止慢请求覆盖新选择的结果。
+async function dbsvMergePick() {
   const m = DBSV.merge;
-  const sel = dbsvEl('dbsvMergeFrom');
-  if (!m || !sel) return;
-  m.from = sel.value;
+  if (!m) return;
+  const fromSel = dbsvEl('dbsvMergeFrom');
+  const toSel = dbsvEl('dbsvMergeTo');
+  m.from = (fromSel && fromSel.value) || '';
+  m.to = (toSel && toSel.value) || '';
   m.data = null;
+  m.toData = null;
   m.picked = {};
+  m.loadError = '';
+  const seq = m.loadSeq = (m.loadSeq || 0) + 1;
+  const stale = () => DBSV.merge !== m || seq !== m.loadSeq;
   dbsvMergeRenderList();
-  if (!m.from) return;
+  if (!m.from || !m.to || m.from === m.to) return;
   try {
-    const data = await api('/api/config/dbserver?dir=' + encodeURIComponent(m.from));
-    if (DBSV.merge !== m) return;
-    m.data = data;
+    const load = (key) => api('/api/config/dbserver?dir=' + encodeURIComponent(key));
+    const [src, tgt] = await Promise.all([load(m.from), load(m.to)]);
+    if (stale()) return;
+    m.data = src;
+    m.toData = tgt;
   } catch (e) {
-    if (DBSV.merge !== m) return;
-    m.data = null;
-    toast('读取来源数据失败:' + e.message, 'err');
+    if (stale()) return;
+    m.loadError = '读取数据源失败:' + e.message;
+    toast(m.loadError, 'err');
   }
   dbsvMergeRenderList();
 }
@@ -719,12 +729,28 @@ function dbsvMergeRenderList() {
   const box = dbsvEl('dbsvMergeList');
   const m = DBSV.merge;
   if (!box || !m) return;
-  if (!m.from) { box.innerHTML = '<div class="mpw-empty">没有其他数据源可选(合并需要目标之外至少一个数据源)。</div>'; dbsvMergeSyncRun(); return; }
-  if (!m.data) { box.innerHTML = '<div class="mpw-empty">正在读取来源角色列表…</div>'; return; }
+  const tgtEl = dbsvEl('dbsvMergeTarget');
+  const ready = !!(m.from && m.to && m.from !== m.to && m.data && m.toData);
+  if (tgtEl) tgtEl.textContent = ready ? (m.data.sourceLabel || m.from) + ' → ' + (m.toData.sourceLabel || m.to) : '';
+  if (!m.from || !m.to) {
+    box.innerHTML = '<div class="mpw-empty">请先在上方选择来源与目标数据源,再把来源角色追加到目标末尾。</div>';
+    dbsvMergeSyncRun();
+    return;
+  }
+  if (m.from === m.to) {
+    box.innerHTML = '<div class="mpw-empty">来源与目标不能是同一个数据源。</div>';
+    dbsvMergeSyncRun();
+    return;
+  }
+  if (!m.data || !m.toData) {
+    box.innerHTML = '<div class="mpw-empty">' + dbsvEsc(m.loadError || '正在读取数据源…') + '</div>';
+    dbsvMergeSyncRun();
+    return;
+  }
   const conflicts = dbsvMergeConflicts();
   // 目标已有账号集合(一号多角色正常,不阻断执行,只提示默认改挂)
   const accSet = new Set();
-  for (const r of ((DBSV.data && DBSV.data.accounts && DBSV.data.accounts.records) || [])) {
+  for (const r of ((m.toData.accounts && m.toData.accounts.records) || [])) {
     const a = (r.fields.account || '').toLowerCase();
     if (a) accSet.add(a);
   }
@@ -769,6 +795,20 @@ function dbsvMergeRenderList() {
         '<td class="dbsv-merge-acc">' + accCell + '</td>' +
         '<td>' + dbsvEsc(r.fields.mapA || '') + '</td><td class="dbsv-merge-fix">' + last + '</td></tr>';
     }).join('') + '</tbody></table>';
+  // 默认全选可合并行(无冲突行 + 已预填候选值的冲突行);无候选值的冲突行留待手动处理。
+  // 本函数只在数据重新加载后调用(勾选状态已重置),不会覆盖用户的手动勾选。
+  for (const tr of box.querySelectorAll('[data-dbsv-merge-row]')) {
+    const cb = tr.querySelector('[data-dbsv-merge-idx]');
+    if (!cb) continue;
+    const ni = tr.querySelector('[data-dbsv-merge-name]');
+    const ai = tr.querySelector('[data-dbsv-merge-acc]');
+    if ((ni && !ni.value.trim()) || (ai && !ai.value.trim())) continue;
+    cb.checked = true;
+    m.picked[Number(cb.dataset.dbsvMergeIdx)] = true;
+  }
+  // 打开即聚焦过滤框,角色多时直接输入名字收窄列表
+  const filter = dbsvEl('dbsvMergeFilter');
+  if (filter) filter.focus({ preventScroll: true });
   dbsvMergeSyncRun();
 }
 
@@ -807,10 +847,10 @@ function dbsvMergeResolveMap() {
   const m = DBSV.merge;
   const box = dbsvEl('dbsvMergeList');
   const resolved = new Map();
-  if (!m || !m.data || !box) return resolved;
+  if (!m || !m.data || !m.toData || !box) return resolved;
   const targetNames = dbsvMergeConflicts();
   const targetAccs = new Set();
-  for (const r of ((DBSV.data && DBSV.data.accounts && DBSV.data.accounts.records) || [])) {
+  for (const r of ((m.toData.accounts && m.toData.accounts.records) || [])) {
     const a = (r.fields.account || '').toLowerCase();
     if (a) targetAccs.add(a);
   }
@@ -904,7 +944,7 @@ function dbsvMergeCollect() {
   const items = [];
   const problems = [];
   const badIdx = [];
-  if (!m || !m.data || !box) return { items, problems, badIdx };
+  if (!m || !m.data || !m.toData || !box) return { items, problems, badIdx };
   const conflicts = dbsvMergeConflicts();
   const nameInputs = {};
   for (const inp of box.querySelectorAll('[data-dbsv-merge-name]')) {
@@ -980,9 +1020,13 @@ function dbsvMergeSyncRun() {
   const picked = m ? Object.keys(m.picked).length : 0;
   if (run) run.disabled = picked === 0;
   if (hint) {
-    hint.textContent = picked
-      ? '已选 ' + picked + ' 个角色,将追加到目标末尾'
-      : '勾选要合并的角色;冲突行(角色/账号同名)需填写唯一新值,留空算未处理;重复与格式问题在执行时校验';
+    hint.textContent = !m || !m.from || !m.to
+      ? '请先选择来源与目标数据源'
+      : m.from === m.to
+        ? '来源与目标不能是同一个数据源'
+        : picked
+          ? '已选 ' + picked + ' 个角色,将追加到目标末尾'
+          : '勾选要合并的角色;冲突行(角色/账号同名)需填写唯一新值,留空算未处理;重复与格式问题在执行时校验';
   }
   const resolved = dbsvMergeResolveMap();
   dbsvMergeSyncHighlight(resolved);
@@ -1027,7 +1071,7 @@ function dbsvMergeSyncMeta(resolved) {
 
 async function dbsvMergeRun() {
   const m = DBSV.merge;
-  if (!m || !m.data || !DBSV.data) return;
+  if (!m || !m.data || !m.toData) return;
   const { items, problems, badIdx } = dbsvMergeCollect();
   if (problems.length) {
     dbsvMergeFlagProblems(badIdx);
@@ -1037,7 +1081,7 @@ async function dbsvMergeRun() {
   }
   if (!items.length) { dbsvMergeSyncRun(); return; }
   const fromLabel = m.data.sourceLabel || m.from;
-  const targetLabel = DBSV.data.sourceLabel || DBSV.src;
+  const targetLabel = m.toData.sourceLabel || m.to;
   const renames = items.filter((i) => i.name);
   const sections = renames.length
     ? [{ title: '改名合并', lines: renames.map((i) => '#' + i.index + ' → ' + i.name) }]
@@ -1046,11 +1090,11 @@ async function dbsvMergeRun() {
   if (reaccs.length) {
     sections.push({ title: '改挂账号', lines: reaccs.map((i) => '#' + i.index + ' → ' + i.account), tone: 'warn' });
   }
-  if (DBSV.src === 'fdb') {
-    sections.push({ title: '目标为当前数据(FDB)', lines: ['合并前请确认 WooolDBServer 已停止,运行中写入会被拒绝。'], tone: 'warn' });
+  if (m.to === 'fdb') {
+    sections.push({ title: '目标为 FDB(实时存档)', lines: ['合并前请确认 WooolDBServer 已停止,运行中写入会被拒绝。'], tone: 'warn' });
   }
   const ok = window.uiConfirm ? await window.uiConfirm({
-    title: '合并角色',
+    title: '合并数据',
     message: '将把「' + fromLabel + '」的 ' + items.length + ' 个角色整条追加到「' + targetLabel + '」末尾。',
     sections,
     note: '执行前自动备份目标两库到同级「备份/」目录;合并记录整条复制,改名仅改角色名;账号与目标同名时默认改挂为新账号(可编辑),改挂后的账号需在账号服务端已建立才能登录。',
@@ -1062,14 +1106,15 @@ async function dbsvMergeRun() {
     const res = await api('/api/config/dbserver/merge', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: m.from, to: DBSV.src, items, token: DBSV.data ? DBSV.data.token : '', fromToken: m.data.token })
+      body: JSON.stringify({ from: m.from, to: m.to, items, token: m.toData.token, fromToken: m.data.token })
     });
+    const toKey = m.to;
     dbsvCloseMerge();
     const done = (res.merged || []).filter((x) => x.account);
     let msg = '已合并 ' + res.count + ' 个角色:' + (res.merged || []).map((x) => '「' + x.name + '」').join('、') + '。';
     if (done.length) msg += '其中 ' + done.length + ' 个账号已改挂:' + done.map((x) => '「' + x.name + '」→ ' + x.account).join('、') + '(需在账号服务端建号后才能登录)。';
     dbsvToastResult(res, msg);
-    await dbsvLoad(true);
+    if (toKey === DBSV.src) await dbsvLoad(true);
   } catch (e) {
     if (e && e.status === 409) dbsvCloseMerge();
     await dbsvWriteError(e);
@@ -1355,7 +1400,9 @@ function dbsvBind() {
   const mergeClose = dbsvEl('btnDbsvMergeClose');
   if (mergeClose) mergeClose.addEventListener('click', dbsvCloseMerge);
   const mergeFrom = dbsvEl('dbsvMergeFrom');
-  if (mergeFrom) mergeFrom.addEventListener('change', () => { dbsvMergePickFrom(); });
+  if (mergeFrom) mergeFrom.addEventListener('change', () => { dbsvMergePick(); });
+  const mergeTo = dbsvEl('dbsvMergeTo');
+  if (mergeTo) mergeTo.addEventListener('change', () => { dbsvMergePick(); });
   const mergeList = dbsvEl('dbsvMergeList');
   if (mergeList) {
     mergeList.addEventListener('change', (e) => {

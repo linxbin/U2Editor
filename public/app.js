@@ -71,7 +71,7 @@ const WORK_GROUPS = [
     name: '总览与检查',
     items: [
       { target: 'hw', name: '配置体检', desc: '汇总所有工作台的错误、警告和提示' },
-      { target: 'gmw', name: 'GM 工作台', desc: 'GM 名单、命令白名单与 GM 入口检查' },
+      { target: 'gmw', name: 'GM 工作台', desc: 'GM 名单、命令清单与 GM 入口检查' },
       { target: 'bkw', name: '备份与历史', desc: '查看、对比并恢复自动备份' }
     ]
   },

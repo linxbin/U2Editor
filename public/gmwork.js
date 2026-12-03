@@ -1,6 +1,6 @@
 'use strict';
 
-/* GM 工作台：GM 名单、命令白名单、GM 入口与测试 NPC。仅白名单支持勾选写回。 */
+/* GM 工作台：GM 名单、GM 命令清单、GM 入口与测试 NPC。仅命令清单（GMCmd.txt）支持勾选写回。 */
 
 const GW = {
   data: null,
@@ -24,9 +24,9 @@ const GW_SECTIONS = [
 
 const GW_ISSUE_LABEL = {
   gm_catalog_invalid: '命令目录异常',
-  gm_gmcmd_missing: '白名单缺失',
-  gm_whitelist_empty: '白名单为空',
-  gm_whitelist_malformed: '白名单格式',
+  gm_gmcmd_missing: '清单缺失',
+  gm_whitelist_empty: '清单为空',
+  gm_whitelist_malformed: '清单格式',
   gm_whitelist_duplicate: '命令重复',
   gm_whitelist_unknown: '未收录命令',
   gm_gmnames_missing: 'GM 名单缺失',
@@ -94,7 +94,7 @@ function gwIssueLabel(issue) {
 
 function gwActionLabel(action) {
   if (!action) return '';
-  if (action.view === 'extra') return action.key === 'gmnames' ? '编辑名单' : '打开白名单';
+  if (action.view === 'extra') return action.key === 'gmnames' ? '编辑名单' : '打开清单';
   if (action.view === 'item') return '物品';
   if (action.view === 'script') return '定位脚本';
   if (action.view === 'map') return '打开地图';
@@ -156,8 +156,8 @@ function gwCommandOn(cmd) {
 
 function gwStateText(cmd) {
   const on = gwCommandOn(cmd);
-  if (on === cmd.enabled) return on ? '已启用' : '未启用';
-  return on ? '已启用（待保存）' : '未启用（待保存）';
+  if (on === cmd.enabled) return on ? '已收录' : '未收录';
+  return on ? '已收录（待保存）' : '未收录（待保存）';
 }
 
 function gwCard(label, verdict, kind, summary, action) {
@@ -205,8 +205,8 @@ function gwRenderOverview(d) {
 
   const nameText = d.gmNames.entries.slice(0, 3).map((row) => row.name + ' ' + row.level).join('、');
   const cards = [
-    gwCard('命令白名单', s.enabled + ' / ' + s.catalog, whitelistKind,
-      (w.exists ? '白名单 ' + w.enabledNames.length + ' 条' : 'GMCmd.txt 缺失') +
+    gwCard('命令清单', s.enabled + ' / ' + s.catalog, whitelistKind,
+      (w.exists ? '清单 ' + w.enabledNames.length + ' 条' : 'GMCmd.txt 缺失') +
       ' · 未收录 ' + s.unknown + ' · 格式错误 ' + w.malformed.length,
       { section: 'commands' }),
     gwCard('GM 名单', s.gmCount + ' 名', namesKind,
@@ -232,15 +232,15 @@ function gwRenderCommands(d) {
   const staged = GW.staged.size;
   const bar = '<div class="gw-bar" data-gw-bar="1">' +
     '<div class="side-note" id="gmwStagedInfo">' +
-    (staged ? '已修改 ' + staged + ' 项，尚未写入 GMCmd.txt。' : '勾选命令后点击「保存白名单」写入；只增删整行，不改动其他内容。') +
+    (staged ? '已修改 ' + staged + ' 项，尚未写入 GMCmd.txt。' : '勾选命令后点击「保存清单」写入；只增删整行，不改动其他内容。') +
     '</div><div class="spacer"></div>' +
-    '<button class="btn small" data-gw-save="1"' + (staged ? '' : ' disabled') + '>保存白名单</button>' +
+    '<button class="btn small" data-gw-save="1"' + (staged ? '' : ' disabled') + '>保存清单</button>' +
     '<button class="btn small" data-gw-revert="1"' + (staged ? '' : ' disabled') + '>撤销修改</button></div>' +
     '<div class="gw-filters">' +
     ['all', 'enabled', 'disabled'].map((key) =>
       '<button class="btn small' + (GW.filter === key ? ' active' : '') + '" data-gw-filter="' + key + '">' +
-      ({ all: '全部', enabled: '已启用', disabled: '未启用' }[key]) + '</button>').join('') +
-    '<span class="fmeta">当前白名单 ' + d.whitelist.enabledNames.length + ' 条，目录 ' + d.catalog.total + ' 条</span></div>' +
+      ({ all: '全部', enabled: '已收录', disabled: '未收录' }[key]) + '</button>').join('') +
+    '<span class="fmeta">当前清单 ' + d.whitelist.enabledNames.length + ' 条，目录 ' + d.catalog.total + ' 条</span></div>' +
     '<div class="side-note gw-legend">游戏内聊天框输入 <code>@命令 参数</code>；' +
     '<code>&lt;...&gt;</code> 必填、<code>[...]</code> 可选。标「引擎」的用法提取自 NewGs.exe 的参数校验，' +
     '未标注的按命令语义整理；参数均以服务端实际校验为准。</div>';
@@ -265,7 +265,7 @@ function gwRenderCommands(d) {
     });
     if (!rows.length) continue;
     sections.push(gwSection(group.label, 'cmd-' + group.key, rows.length + ' 条',
-      gwTable(['启用', '命令', '说明', '用法', '状态'], rows)));
+      gwTable(['收录', '命令', '说明', '用法', '状态'], rows)));
   }
   const commandBody = sections.join('') || '<div class="mpw-empty">没有符合当前筛选条件的命令。</div>';
 
@@ -281,7 +281,7 @@ function gwRenderCommands(d) {
   const abnormalBody = gwTable(['行号', '类型', '内容', '操作'], abnormalRows);
 
   return bar + gwSection('命令目录', 'commands', d.catalog.total + ' 条', commandBody) +
-    gwSection('白名单异常行', 'abnormal', abnormal.length + ' 条', abnormalBody);
+    gwSection('清单异常行', 'abnormal', abnormal.length + ' 条', abnormalBody);
 }
 
 function gwRenderNames(d) {
@@ -358,7 +358,7 @@ function gwRenderSummary(d) {
   const box = gwEl('gmwSummary');
   if (!box) return;
   box.innerHTML = '<div class="side-note" style="margin:8px 2px 0;">' +
-    '命令目录 ' + d.catalog.total + ' 条 · 白名单已启用 ' + d.stats.enabled + ' 条 · GM ' +
+    '命令目录 ' + d.catalog.total + ' 条 · 清单已收录 ' + d.stats.enabled + ' 条 · GM ' +
     d.stats.gmCount + ' 名 · ' + d.stats.error + ' 错误 / ' + d.stats.warn + ' 警告 / ' +
     d.stats.info + ' 提示</div>';
 }
@@ -378,7 +378,7 @@ function gwRenderNav(d) {
     '<div class="fmeta">' + gwEsc(counts[s.key]) + '</div></li>').join('');
   const hint = gwEl('gmwListHint');
   if (hint) {
-    hint.textContent = '已启用 ' + d.stats.enabled + ' / ' + d.catalog.total +
+    hint.textContent = '已收录 ' + d.stats.enabled + ' / ' + d.catalog.total +
       ' · 未收录 ' + d.stats.unknown + ' · ' + d.stats.gmCount + ' 名 GM';
   }
 }
@@ -389,7 +389,7 @@ function gwUpdateStaged() {
   if (info) {
     info.textContent = staged
       ? '已修改 ' + staged + ' 项，尚未写入 GMCmd.txt。'
-      : '勾选命令后点击「保存白名单」写入；只增删整行，不改动其他内容。';
+      : '勾选命令后点击「保存清单」写入；只增删整行，不改动其他内容。';
   }
   const flags = !staged || GW.saving;
   document.querySelectorAll('[data-gw-save]').forEach((btn) => { btn.disabled = flags; });
@@ -418,7 +418,7 @@ function gwRender() {
   gwUpdateStaged();
   const meta = gwEl('gmwMeta');
   if (meta) {
-    meta.textContent = '白名单 ' + d.stats.enabled + ' / ' + d.catalog.total +
+    meta.textContent = '清单 ' + d.stats.enabled + ' / ' + d.catalog.total +
       ' · GM ' + d.stats.gmCount + ' 名 · ' + d.stats.error + ' 错误 / ' +
       d.stats.warn + ' 警告 / ' + d.stats.info + ' 提示';
   }
@@ -451,7 +451,7 @@ async function gwSave() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ expected: GW.expected, changes })
     });
-    let msg = '白名单已保存：新增 ' + res.added + ' 条，删除 ' + res.removed + ' 条。';
+    let msg = '清单已保存：新增 ' + res.added + ' 条，删除 ' + res.removed + ' 条。';
     if (res.backup) msg += '\n备份：' + res.backup;
     toast(msg, 'ok');
     GW.staged.clear();
@@ -463,7 +463,7 @@ async function gwSave() {
       GW.staged.clear();
       await gwLoad(true);
     } else {
-      toast('保存白名单失败：' + e.message, 'err');
+      toast('保存清单失败：' + e.message, 'err');
     }
   } finally {
     GW.saving = false;
@@ -555,7 +555,7 @@ async function openGmWorkView(sel) {
   if (window.showSideTab) window.showSideTab('gmw');
   if (window.updateMeta) window.updateMeta();
   const status = gwEl('statusText');
-  if (status) status.textContent = 'GM 管理 · 白名单可勾选保存';
+  if (status) status.textContent = 'GM 管理 · 命令清单可勾选保存';
   const target = sel || gwHashState();
   if (target && target.section) GW.section = target.section;
   if (sel) {
@@ -629,7 +629,7 @@ function gwBind() {
       }
       const save = e.target.closest('[data-gw-save]');
       if (save) {
-        gwSave().catch((err) => toast('保存白名单失败：' + err.message, 'err'));
+        gwSave().catch((err) => toast('保存清单失败：' + err.message, 'err'));
         return;
       }
       const revert = e.target.closest('[data-gw-revert]');
@@ -656,7 +656,7 @@ function gwBind() {
     reload.addEventListener('click', async () => {
       if (GW.staged.size) {
         const ok = await uiConfirm({
-          title: '放弃未保存的白名单修改',
+          title: '放弃未保存的清单修改',
           message: '当前有 ' + GW.staged.size + ' 项勾选尚未保存，确定重新加载并放弃这些修改？',
           danger: true,
           okText: '放弃修改'
@@ -671,7 +671,7 @@ function gwBind() {
   const save = gwEl('btnGmwSave');
   if (save) {
     save.addEventListener('click', () => {
-      gwSave().catch((err) => toast('保存白名单失败：' + err.message, 'err'));
+      gwSave().catch((err) => toast('保存清单失败：' + err.message, 'err'));
     });
   }
   window.addEventListener('hashchange', () => {

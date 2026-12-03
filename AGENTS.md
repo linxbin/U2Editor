@@ -15,8 +15,8 @@ U2Editor（原名「传世 DB 编辑器」）是一个 Node.js 本地 Web 应用
 
 ## 2. 数据安全红线（必须遵守）
 
-1. **测试绝不碰真实数据**。任何写入、生成、删除的验证，都先复制一份临时数据目录（见 §8），用环境变量指过去。
-2. **每次写入前自动备份**。写文件的代码必须调用 `backupFile()`（`lib/dbe.js`）或 `writeFileLines()`（`lib/configs.js`，内部已备份）。备份放在被改文件同目录的 `备份/` 下，命名 `原名.YYYYMMDD-HHMMSS.bak`。内容没有变化时不应产生备份。
+1. **测试绝不碰真实数据**。任何写入、生成、删除的验证，都先复制一份临时数据目录（见 §8），用环境变量指过去。脚手架已机械化兜底：`tools/dev` 起服务前强制校验数据目录位于 `.tmp-test` 内；每次运行前后对真实 `Envir` 做 stat 快照比对，运行期间新增/修改/删除任何文件都会判失败。
+2. **每次写入前自动备份**。写文件的代码必须调用 `backupFile()`（`lib/dbe.js`）或 `writeFileLines()`（`lib/configs.js`，内部已备份）。备份放在被改文件同目录的 `备份/` 下，命名 `原名.YYYYMMDD-HHMMSS.bak`。内容没有变化时不应产生备份。run.js 启动前会静态审计 `lib/` 与 `server.js` 的写盘调用（`tools/dev/lib/audit.js`）：每个 `fs` 写操作必须毗邻备份调用，或带 `audit-ok` 注释写明豁免理由（如新建文件无原文件可备份），否则运行直接判失败。
 3. **保留原文件格式**：
    - 游戏文件一律 GBK/GB2312（`lib/gbk.js`），不要用 UTF-8 写；
    - 保留原换行符（CRLF/LF 自动探测）与末尾换行；
@@ -216,23 +216,35 @@ public/              前端：index.html + 每类配置一个视图脚本 + app.
 ```bash
 node tools/dev/run.js                     # 全部用例(cases/*.js)
 node tools/dev/run.js safety              # 指定用例
+node tools/dev/run.js .tmp-test/dev-x.js  # 单跑一次性用例(用完即删)
 node tools/dev/run.js --map safety        # 副本含 map 目录
 node tools/dev/run.js --dbserver safety   # 副本含玩家存档
 ```
 
 - run.js 全程托管：建 `.tmp-test/` 临时副本（复制真实 Envir，默认排除 `map`）→ 起服务（8903 起，端口占用自动让位）→ 顺序跑用例 → 清理（杀服务/Chrome；成功删 `.tmp-test`，失败保留现场供排查）。
+- 红线守护：启动前静态审计写入链路（备份毗邻约定、`127.0.0.1` 绑定，见 `tools/dev/lib/audit.js`）；运行结束对真实 `Envir` 做 stat 快照比对（`env.js`），真实数据有任何变化都会出现在断言摘要里。
 - stdout 只回传一行 JSON 断言摘要；过程日志在 `.tmp-test/last-run.log` 与 `server.log`，失败才读。
 - node v20 需要 WebSocket flag，run.js 检测到缺失会自动带 `--experimental-websocket` 重启自身。
 
 **验证纪律**（每轮适用，这是省 token 的关键）：
 
 1. **断言数据驱动**：预期值一律从 API/磁盘现算（sha1、行数、记录数、字节流），禁止硬编码数据量——数据一变测试就误报，重试循环烧掉的 token 远超写对断言的成本。
-2. **分级验证**：改后端/API → 冒烟（safety + 针对改动接口的临时用例）；动了界面 → 加 CDP 用例走黄金路径；发 dist → 全链路。小改动不跑全链路。
+2. **改哪测哪（默认策略）**：只写一个针对本次改动接口的临时用例（`.tmp-test/dev-<主题>.js`），用 `node tools/dev/run.js .tmp-test/dev-<主题>.js` 单跑，不跑全量；界面改动再加一条 CDP 黄金路径数据断言。基线：一次普通改动 = 1 个临时用例（界面改动再加 1 条黄金路径）；全量 `node tools/dev/run.js` 只允许两个场合——发 dist 前、命中下方升级清单。
 3. **验证脚本后台跑**，只把摘要带回对话；过程输出落文件，失败才读。
-4. **截图降级**：断言靠 `Runtime.evaluate` 返回的数据；只有布局/样式问题才截图，且按需给最小窗口。
+4. **禁止擅自截图**：不得主动用截图验证页面（烧 token、不可断言、只能靠人眼判读）。页面验证一律走 `Runtime.evaluate` 程序化断言：数据正确性用 API 返回值；样式/布局正确性用 `getComputedStyle`（色值、字号、display）、`getBoundingClientRect`（相邻元素间距、零间距贴死）、`scrollWidth/scrollHeight` 与 `clientWidth/clientHeight`（溢出）、`elementFromPoint`（遮挡）判定。**只有用户明确要求截图时才允许截图**，且按需给最小窗口。
 5. **大文件用 Grep 定位读片段**，不通读；稳定事实查本文对应小节，不重新考古。
 
-**临时用例分层**：一次性用例写 `.tmp-test/dev-*.js`，用完即删；有长期价值的搬进 `tools/dev/cases/` 随功能提交。
+**升级清单**（改动命中下表即扩大验证范围，不得只跑本次临时用例）：
+
+| 改了什么 | 至少验证什么 |
+|---|---|
+| `lib/gbk.js`、`lib/configs.js`（`writeFileLines`）、`lib/dbe.js`（`backupFile`） | 涉及写文件的稳定用例：编码 / 换行 / 未改动行字节不变 / 备份正确 |
+| `server.js` 的缓存与失效链路、`cachedItemNames` | 物品消费方相关用例 2-3 个（改 `stditems.db` 后各工作台不能读到旧名） |
+| 前端 `app.js` / `styles.css` / `index.html` | 受影响视图的黄金路径 + `style` 用例（间距 / 溢出 / 调色板） |
+| 新增工作台 / 向导模板 | 该功能全链路（§9 手册中的验证项） |
+| 发 dist（`build/build-dist.js`） | 全量用例 |
+
+**临时用例分层**：一次性用例写 `.tmp-test/dev-*.js`（run.js 支持按文件路径单跑，副本重建时自动保活），用完即删；有长期价值的搬进 `tools/dev/cases/` 随功能提交。
 
 无脚手架时的备用方法（手动起环境）：
 
@@ -250,7 +262,7 @@ PORT=8903 DBEDITOR_ENVIR_DIR="D:/U2Server/Tools/DBEditor/.tmp-test/Envir" \
 - 验证地图相关功能时不要排除 `map` 目录。
 - 机器上装了多个 Node 时，用绝对路径指定 18+ 的版本启动测试服务（本机默认 `node` 可能是 v20，需要 `--experimental-websocket` 才有 WebSocket）。
 - API 用 Node 内置 fetch 写临时脚本打 `/api/...`；**不要用 `curl -d` 直接嵌中文 JSON**——Git Bash 里中文会损坏成 U+FFFD，后端报 GBK 编码错误。
-- UI 用无头 Chrome + CDP；`tools/dev/lib/chrome.js` 封装了 launch/eval/navigate/click/wait/screenshot/close（Browser.close 精确退出自己起的实例），可直接 require。截图拍长列表时直接给大窗口（如 `--window-size=900,2600`）整页拍，`scrollIntoView`/`clip` 都不可靠。
+- UI 用无头 Chrome + CDP；`tools/dev/lib/chrome.js` 封装了 launch/eval/navigate/click/wait/screenshot/close（Browser.close 精确退出自己起的实例），可直接 require。验证一律用 eval 做数据断言（见验证纪律第 4 条）；样式/布局断言用 `tools/dev/lib/style.js`：`checkSpacing`（相邻元素间距）、`checkOverflow`（溢出）、`checkPalette`（调色板，默认白名单 = §5 核心色板 ∪ `styles.css` 声明色值，`strict:true` 只用核心色板），均返回 `{checked, violations}`。用户要求截图时，拍长列表直接给大窗口（如 `--window-size=900,2600`）整页拍，`scrollIntoView`/`clip` 都不可靠。
 - 断言重点：生成文件为 GBK + 原换行 + 末尾换行；未改动行字节不变；备份数量/位置正确；非法输入返回 400；陈旧状态返回 409。
 - 发布混淆构建（`node build/build-dist.js`）后，必须按本节流程用临时数据验证 dist 版：API 读取、原值写回、启动日志与页面正常。
 - **验证结束必须**：确认服务/无头 chrome 已退出、`.tmp-test` 已清理（失败现场除外）、`git status` 只有预期源码改动、确认真实数据目录未被修改。

@@ -16,6 +16,7 @@ function connect(url) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url);
     const pending = new Map();
+    const listeners = new Map();
     let nextId = 1;
     ws.onopen = () => resolve({
       send(method, params = {}) {
@@ -24,6 +25,11 @@ function connect(url) {
           pending.set(id, { method, res, rej });
           ws.send(JSON.stringify({ id, method, params }));
         });
+      },
+      // CDP 事件订阅(如 Runtime.exceptionThrown 捕获页面 JS 异常)
+      on(method, fn) {
+        if (!listeners.has(method)) listeners.set(method, []);
+        listeners.get(method).push(fn);
       },
       close() { try { ws.close(); } catch (e) {} }
     });
@@ -36,6 +42,8 @@ function connect(url) {
         pending.delete(msg.id);
         if (msg.error) p.rej(new Error(p.method + ': ' + msg.error.message));
         else p.res(msg.result);
+      } else if (msg.method && listeners.has(msg.method)) {
+        for (const fn of listeners.get(msg.method)) { try { fn(msg.params); } catch (e) {} }
       }
     };
   });
@@ -141,7 +149,7 @@ async function launch({ profileDir } = {}) {
     if (child.exitCode === null) { try { child.kill(); } catch (e) {} }
   }
 
-  return { eval: evalJs, navigate, click, wait, screenshot, close };
+  return { eval: evalJs, navigate, click, wait, screenshot, close, on: page.on };
 }
 
 module.exports = { launch, CHROME };

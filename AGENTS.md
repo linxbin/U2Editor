@@ -216,6 +216,7 @@ public/              前端：index.html + 每类配置一个视图脚本 + app.
 ```bash
 node tools/dev/run.js                     # 全部用例(cases/*.js)
 node tools/dev/run.js safety              # 指定用例
+node tools/dev/run.js ui                  # 界面冒烟:遍历全部入口断言导航/视图/JS 异常
 node tools/dev/run.js .tmp-test/dev-x.js  # 单跑一次性用例(用完即删)
 node tools/dev/run.js --map safety        # 副本含 map 目录
 node tools/dev/run.js --dbserver safety   # 副本含玩家存档
@@ -229,7 +230,7 @@ node tools/dev/run.js --dbserver safety   # 副本含玩家存档
 **验证纪律**（每轮适用，这是省 token 的关键）：
 
 1. **断言数据驱动**：预期值一律从 API/磁盘现算（sha1、行数、记录数、字节流），禁止硬编码数据量——数据一变测试就误报，重试循环烧掉的 token 远超写对断言的成本。
-2. **改哪测哪（默认策略）**：只写一个针对本次改动接口的临时用例（`.tmp-test/dev-<主题>.js`），用 `node tools/dev/run.js .tmp-test/dev-<主题>.js` 单跑，不跑全量；界面改动再加一条 CDP 黄金路径数据断言。基线：一次普通改动 = 1 个临时用例（界面改动再加 1 条黄金路径）；全量 `node tools/dev/run.js` 只允许两个场合——发 dist 前、命中下方升级清单。
+2. **改哪测哪（默认策略）**：后端改动只写一个针对改动接口的临时用例（`.tmp-test/dev-<主题>.js`），用 `node tools/dev/run.js .tmp-test/dev-<主题>.js` 单跑，不跑全量；常规界面改动直接跑 `ui` 冒烟（`node tools/dev/run.js ui`，遍历全部入口断言导航/视图/无 JS 异常），有特定行为语义要验证时才写临时用例。基线：一次普通改动 = 1 个临时用例或 1 次 `ui` 冒烟；全量 `node tools/dev/run.js` 只允许两个场合——发 dist 前、命中下方升级清单。
 3. **验证脚本后台跑**，只把摘要带回对话；过程输出落文件，失败才读。
 4. **禁止擅自截图**：不得主动用截图验证页面（烧 token、不可断言、只能靠人眼判读）。页面验证一律走 `Runtime.evaluate` 程序化断言：数据正确性用 API 返回值；样式/布局正确性用 `getComputedStyle`（色值、字号、display）、`getBoundingClientRect`（相邻元素间距、零间距贴死）、`scrollWidth/scrollHeight` 与 `clientWidth/clientHeight`（溢出）、`elementFromPoint`（遮挡）判定。**只有用户明确要求截图时才允许截图**，且按需给最小窗口。
 5. **大文件用 Grep 定位读片段**，不通读；稳定事实查本文对应小节，不重新考古。
@@ -240,7 +241,7 @@ node tools/dev/run.js --dbserver safety   # 副本含玩家存档
 |---|---|
 | `lib/gbk.js`、`lib/configs.js`（`writeFileLines`）、`lib/dbe.js`（`backupFile`） | 涉及写文件的稳定用例：编码 / 换行 / 未改动行字节不变 / 备份正确 |
 | `server.js` 的缓存与失效链路、`cachedItemNames` | 物品消费方相关用例 2-3 个（改 `stditems.db` 后各工作台不能读到旧名） |
-| 前端 `app.js` / `styles.css` / `index.html` | 受影响视图的黄金路径 + `style` 用例（间距 / 溢出 / 调色板） |
+| 前端 `app.js` / `styles.css` / `index.html` | `ui` 冒烟 + `style` 用例（间距 / 溢出 / 调色板） |
 | 新增工作台 / 向导模板 | 该功能全链路（§9 手册中的验证项） |
 | 发 dist（`build/build-dist.js`） | 全量用例 |
 

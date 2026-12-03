@@ -98,7 +98,7 @@ const WORK_GROUPS = [
     items: [
       { target: 'idw', name: '物品与掉落', desc: '按物品查看属性与来源，反查爆率文件与配置问题' },
       { target: 'shw', name: '合成商城', desc: '检查配方、商品与跨商城重复' },
-      { target: 'stw', name: '新手充值', desc: '礼包、充值档位与账号名单' }
+      { target: 'stw', name: '新手福利', desc: '出生礼包与钻石 / 黄金账号奖励' }
     ]
   },
   {
@@ -1046,7 +1046,7 @@ const NAV_LABELS = {
   openShopView: '商店',
   openCastleView: '沙城攻城',
   openTextWorkView: '文案对话',
-  openStarterWorkView: '新手充值',
+  openStarterWorkView: '新手福利',
   openHealthWorkView: '配置体检',
   openYswView: '元神',
   openPetWorkView: '灵兽骑乘',

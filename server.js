@@ -249,7 +249,7 @@ const healthWorkbench = healthWorkData.create({
     { key: 'scriptwork', label: '脚本检索', health: () => scriptWorkbench.health(), invalidate: () => scriptWorkbench.invalidate() },
     { key: 'castlework', label: '沙城 / 攻城', health: () => castleWorkbench.health(), invalidate: () => castleWorkbench.invalidate() },
     { key: 'textwork', label: '文案 / 对话', health: () => textWorkbench.health(), invalidate: () => textWorkbench.invalidate() },
-    { key: 'starterwork', label: '新手 / 充值', health: () => starterWorkbench.health(), invalidate: () => starterWorkbench.invalidate() },
+    { key: 'starterwork', label: '新手福利', health: () => starterWorkbench.health(), invalidate: () => starterWorkbench.invalidate() },
     { key: 'dbserver', label: '账号与角色', health: () => dbserverWorkbench.health(), invalidate: () => dbserverWorkbench.invalidate() }
   ]
 });

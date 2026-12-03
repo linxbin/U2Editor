@@ -1,6 +1,6 @@
 'use strict';
 
-/* 新手 / 充值 / 账号工作台：出生礼包、账号等级奖励与元宝充值队列 */
+/* 新手福利 / 账号工作台：出生礼包与账号等级奖励 */
 
 const STW_FLAGS = [
   { key: 'all', label: '全部' },
@@ -41,16 +41,12 @@ const STW_ISSUE_LABEL = {
   gift_level_duplicate: '等级重复',
   gift_level_order: '档位乱序',
   gift_level_empty: '空档位',
-  gift_content_duplicate: '礼包内容重复',
-  queue_dir_missing: '目录缺失',
-  queue_zero_byte: '空队列文件',
-  queue_name_duplicate: '队列文件名重复'
+  gift_content_duplicate: '礼包内容重复'
 };
 
 const STW_KIND_LABEL = {
   starter: '新手礼包',
-  gifts: '等级礼包',
-  queue: '充值队列'
+  gifts: '等级礼包'
 };
 
 const STW_SEV = { error: '错误', warn: '警告', info: '提示' };
@@ -92,13 +88,6 @@ function stwText(id, text) {
 
 function stwFmtNum(n) {
   return Number(n || 0).toLocaleString('en-US');
-}
-
-function stwSize(n) {
-  const v = Number(n || 0);
-  if (v < 1024) return v + ' B';
-  if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
-  return (v / 1024 / 1024).toFixed(1) + ' MB';
 }
 
 function stwSource(key) {
@@ -157,7 +146,7 @@ function stwRenderMeta() {
   const meta = stwEl('stwMeta');
   if (!meta) return;
   if (!STW.data) {
-    meta.textContent = STW.loading ? '正在读取新手与充值配置…' : '';
+    meta.textContent = STW.loading ? '正在读取新手福利配置…' : '';
     return;
   }
   const s = STW.data.stats;
@@ -214,16 +203,15 @@ function stwRenderList() {
   );
   for (const src of STW.data.sources) {
     const issueTotal = src.issues.error + src.issues.warn + src.issues.info;
-    let meta = '';
-    if (src.kind === 'queue') meta = src.entries + ' 个队列文件';
-    else if (src.kind === 'gifts') meta = src.entries + ' 个等级档 · ' + src.rewards + ' 条奖励';
-    else meta = src.entries + ' 个分组 · ' + src.rewards + ' 件物品';
+    const meta = src.kind === 'gifts'
+      ? src.entries + ' 个等级档 · ' + src.rewards + ' 条奖励'
+      : src.entries + ' 个分组 · ' + src.rewards + ' 件物品';
     items.push(
       '<li class="file-item' + (STW.source === src.key ? ' active' : '') + '" data-stw-source="' + stwEsc(src.key) + '">' +
         '<div class="fname">' + stwEsc(src.label) +
           (issueTotal ? ' <span class="npw-tag' + (src.issues.error || src.issues.warn ? ' bad' : '') + '">' + issueTotal + '</span>' : '') +
         '</div>' +
-        '<div class="fmeta">' + stwEsc(src.file || src.dir) + ' · ' + meta + '</div>' +
+        '<div class="fmeta">' + stwEsc(src.file) + ' · ' + meta + '</div>' +
       '</li>'
     );
   }
@@ -231,7 +219,7 @@ function stwRenderList() {
   const hint = stwEl('stwListHint');
   if (hint) {
     hint.textContent = '共 ' + STW.data.sources.length + ' 个来源、' + STW.data.stats.entries +
-      ' 个条目；新手礼包 6 组、账号礼包按等级分档、充值队列逐文件展示。';
+      ' 个条目；新手礼包 6 组、账号礼包按等级分档。';
   }
 }
 
@@ -337,9 +325,6 @@ function stwRenderIssues(issues, emptyText) {
 }
 
 function stwSourceMeta(src) {
-  if (src.kind === 'queue') {
-    return src.entries + ' 个文件 · ' + (src.size ? stwSize(src.size) : '全部为空');
-  }
   if (src.kind === 'gifts') return src.entries + ' 个等级档 · ' + stwFmtNum(src.rewards) + ' 条奖励';
   return src.entries + ' 个分组 · ' + stwFmtNum(src.rewards) + ' 件物品';
 }
@@ -351,7 +336,7 @@ function stwRenderOverview() {
     return '<div class="txw-card" data-stw-source-card="' + stwEsc(src.key) + '">' +
       '<div class="txw-card-head">' +
         '<strong>' + stwEsc(src.label) + '</strong>' +
-        '<span class="npw-chip">' + stwEsc(src.file || src.dir) + '</span>' +
+        '<span class="npw-chip">' + stwEsc(src.file) + '</span>' +
         (issueTotal ? '<span class="npw-chip bad">问题 ' + issueTotal + '</span>' : '') +
         '<span class="spacer"></span>' +
         '<button class="btn btn-sm" data-stw-act="source" data-source="' + stwEsc(src.key) + '">查看 ' + src.entries + ' 项</button>' +
@@ -361,7 +346,7 @@ function stwRenderOverview() {
     '</div>';
   });
   return '<div class="txw-overview-head">' +
-      '<div class="mpw-map-head"><strong>新手与充值总览</strong>' +
+      '<div class="mpw-map-head"><strong>新手福利总览</strong>' +
       '<span class="muted">' + d.sources.length + ' 个来源 · ' + stwFmtNum(d.stats.entries) + ' 个条目 · ' +
         stwFmtNum(d.stats.rewards) + ' 条奖励 · ' + d.stats.files + ' 个文件</span></div>' +
     '</div>' +
@@ -375,27 +360,13 @@ function stwRenderEntryTable(entries) {
       '<td>' + stwEsc(entry.label) + '</td>' +
       '<td class="txw-preview">' + stwEsc(entry.preview || '（空）') + '</td>' +
       '<td>' + (entry.line ? entry.line + (entry.endLine && entry.endLine !== entry.line ? '-' + entry.endLine : '') : '—') + '</td>' +
-      '<td>' + (entry.kind === 'queue' ? stwSize(entry.size) : stwFmtNum(entry.rewardCount != null ? entry.rewardCount : (entry.items ? entry.items.length : 0))) + '</td>' +
+      '<td>' + stwFmtNum(entry.rewardCount != null ? entry.rewardCount : (entry.items ? entry.items.length : 0)) + '</td>' +
       '<td>' + (stwFlagChips(entry) || '<span class="muted">正常</span>') + '</td>' +
     '</tr>').join('');
   return '<div class="cbw-table-wrap"><table class="cbw-table txw-table">' +
     '<thead><tr><th>名称 / 档位</th><th>预览</th><th>行</th><th>奖励 / 大小</th><th>标记</th></tr></thead>' +
     '<tbody>' + rows + '</tbody></table></div>' +
     (entries.length > 800 ? '<div class="tsk-empty">共 ' + entries.length + ' 条，仅显示前 800 条。</div>' : '');
-}
-
-function stwRenderQueueTable(entries) {
-  if (!entries.length) return '<div class="tsk-empty">没有符合当前筛选的队列文件。</div>';
-  const rows = entries.map((entry) =>
-    '<tr data-stw-act="entry" data-source="yb" data-index="' + entry.index + '">' +
-      '<td>' + stwEsc(entry.label) + '</td>' +
-      '<td>' + stwSize(entry.size) + '</td>' +
-      '<td>' + stwEsc(entry.normKey || '—') + '</td>' +
-      '<td>' + (entry.duplicates && entry.duplicates.length > 1 ? '<span class="npw-chip bad">同名</span>' : '<span class="muted">—</span>') + '</td>' +
-    '</tr>').join('');
-  return '<div class="cbw-table-wrap"><table class="cbw-table txw-table">' +
-    '<thead><tr><th>队列文件</th><th>大小</th><th>对应档位</th><th>标记</th></tr></thead>' +
-    '<tbody>' + rows + '</tbody></table></div>';
 }
 
 function stwRenderSource() {
@@ -406,7 +377,7 @@ function stwRenderSource() {
   const entries = stwEntriesFor(src.key, STW.query);
   const issueTotal = src.issues.error + src.issues.warn + src.issues.info;
   const head = '<div class="mpw-map-head"><strong>' + stwEsc(src.label) + '</strong>' +
-    '<span class="npw-chip">' + stwEsc(src.file || src.dir) + '</span>' +
+    '<span class="npw-chip">' + stwEsc(src.file) + '</span>' +
     (issueTotal ? '<span class="npw-chip bad">问题 ' + issueTotal + '</span>' : '') +
     '<span class="muted">' + stwSourceMeta(src) + '</span>' +
     '<span class="spacer"></span>' +
@@ -414,7 +385,7 @@ function stwRenderSource() {
   '</div>';
   return head +
     '<div class="muted txw-desc">' + stwEsc(src.desc) + '</div>' +
-    (src.kind === 'queue' ? stwRenderQueueTable(entries) : stwRenderEntryTable(entries));
+    stwRenderEntryTable(entries);
 }
 
 function stwRenderSearch() {
@@ -458,7 +429,7 @@ function stwRenderEntryDetail() {
   parts.push('<div class="tsk-head">' +
     '<button class="btn btn-sm" data-stw-act="back">返回</button>' +
     '<span class="tsk-title">' + stwEsc(src.label || entry.source) + ' · ' + stwEsc(entry.label) + '</span>' +
-    '<span class="npw-chip">' + stwEsc(entry.file || src.file || src.dir || '') + '</span>' +
+    '<span class="npw-chip">' + stwEsc(entry.file || src.file || '') + '</span>' +
     (entry.line ? '<span class="npw-chip">第 ' + entry.line + (entry.endLine !== entry.line ? '-' + entry.endLine : '') + ' 行</span>' : '') +
     (stwFlagChips(entry) || '') +
     '<span class="spacer"></span>' +
@@ -467,7 +438,7 @@ function stwRenderEntryDetail() {
 
   const kv = [];
   kv.push('<div class="tsk-kv"><span>来源</span><b>' + stwEsc(src.label || entry.source) + '</b></div>');
-  kv.push('<div class="tsk-kv"><span>文件</span><b>' + stwEsc(entry.file || src.file || src.dir || '') + '</b></div>');
+  kv.push('<div class="tsk-kv"><span>文件</span><b>' + stwEsc(entry.file || src.file || '') + '</b></div>');
   kv.push('<div class="tsk-kv"><span>类型</span><b>' + stwEsc(STW_KIND_LABEL[entry.kind] || entry.kind) + '</b></div>');
 
   if (entry.kind === 'starter') {
@@ -508,15 +479,6 @@ function stwRenderEntryDetail() {
         '<thead><tr><th>物品</th><th>数量</th><th>几率</th><th>职业</th><th>性别</th><th>行</th><th>标记</th></tr></thead>' +
         '<tbody>' + rows + '</tbody></table></div>');
     }
-  } else if (entry.kind === 'queue') {
-    kv.push('<div class="tsk-kv"><span>队列文件</span><b>' + stwEsc(entry.label) + '</b></div>');
-    kv.push('<div class="tsk-kv"><span>文件大小</span><b>' + stwSize(entry.size) + '</b></div>');
-    kv.push('<div class="tsk-kv"><span>对应档位</span><b>' + stwEsc(entry.normKey || '—') + '</b></div>');
-    kv.push('<div class="tsk-kv"><span>同名文件</span><b>' + stwEsc(entry.duplicates && entry.duplicates.length ? entry.duplicates.join(' / ') : '无') + '</b></div>');
-    parts.push('<div class="tsk-grid">' + kv.join('') + '</div>');
-    parts.push('<div class="tsk-empty">' + (entry.size === 0
-      ? '该队列文件为空，表示当前没有待处理的充值订单。'
-      : '该队列文件包含 ' + stwSize(entry.size) + ' 数据，请由充值脚本处理，编辑器不直接改写队列。') + '</div>');
   }
 
   parts.push('<div class="txw-section-title">本条体检</div>');
@@ -528,7 +490,7 @@ function stwRenderMain() {
   const box = stwEl('stwDetail');
   if (!box) return;
   if (!STW.data) {
-    box.innerHTML = '<div class="tsk-empty">' + (STW.loading ? '正在读取新手与充值配置…' : '暂无数据') + '</div>';
+    box.innerHTML = '<div class="tsk-empty">' + (STW.loading ? '正在读取新手福利配置…' : '暂无数据') + '</div>';
     return;
   }
   if (STW.notFound) {
@@ -563,7 +525,7 @@ function stwRenderHealth() {
   }
   const issues = STW.data.issues.slice();
   if (!issues.length) {
-    box.innerHTML = '<div class="tsk-empty">全部新手与充值配置没有发现问题。</div>';
+    box.innerHTML = '<div class="tsk-empty">全部新手福利配置没有发现问题。</div>';
     return;
   }
   const order = { error: 0, warn: 1, info: 2 };
@@ -623,10 +585,6 @@ function stwOpenEditor(sourceKey) {
   }
   if (ed.view === 'ops' && window.openOpsConfig) {
     window.openOpsConfig(false, ed.tab || 'starter');
-    return;
-  }
-  if (ed.view === 'activity' && window.openActivityView) {
-    window.openActivityView(undefined, ed.id || 'recharge');
   }
 }
 
@@ -638,7 +596,7 @@ async function stwReload() {
   try {
     await stwLoad(true);
     stwRenderAll();
-    toast('已重新读取新手与充值配置', 'ok');
+    toast('已重新读取新手福利配置', 'ok');
   } catch (e) {
     toast('重新检查失败：' + e.message, 'err');
   }
@@ -675,7 +633,7 @@ async function openStarterWorkView(sel) {
     try {
       await stwLoad();
     } catch (e) {
-      toast('加载新手与充值配置失败：' + e.message, 'err');
+      toast('加载新手福利配置失败：' + e.message, 'err');
       stwRenderAll();
       return;
     }

@@ -17,6 +17,7 @@ if (typeof WebSocket !== 'function') {
 
 const env = require('./lib/env');
 const assert = require('./lib/assert');
+const audit = require('./lib/audit');
 
 function loadCase(name, file, onError) {
   try {
@@ -57,6 +58,11 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+
+  // 红线守护(AGENTS.md §2):启动前静态审计写盘链路,并对真实数据做运行前快照
+  const auditFails = audit.writeGuards();
+  assert.check('写入链路审计(备份/回环绑定)', auditFails.length === 0, auditFails.slice(0, 5).join(' | '));
+  const realSnap = env.snapshotRealEnv();
 
   const paths = env.setup(opts);
   const logFd = fs.openSync(path.join(paths.tmpDir, 'last-run.log'), 'a');
@@ -119,6 +125,10 @@ async function main() {
     if (chrome) { try { await chrome.close(); } catch (e) {} }
     if (server) await server.stop();
   }
+
+  // 红线守护:运行期间真实数据目录不得有任何变化
+  const realDiff = env.diffRealEnv(realSnap);
+  assert.check('真实数据目录未被修改', realDiff.length === 0, realDiff.slice(0, 5).join('; '));
 
   const ok = assert.summarize(chosen.map((c) => c.name).join(','));
   // teardown(keep=true 表示保留):失败或 --keep 时保留 .tmp-test 现场,正常成功即删

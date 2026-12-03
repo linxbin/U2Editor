@@ -15,7 +15,18 @@ function tailLog() {
   try { return fs.readFileSync(LOG, 'utf8').slice(-800); } catch (e) { return '(无日志)'; }
 }
 
+// 红线(AGENTS.md §2):测试服务只允许指向临时副本,拒绝任何真实数据目录
+function assertUnderTmp(p, label) {
+  const resolved = path.resolve(p || '');
+  const tmp = path.resolve(TMP);
+  if (resolved !== tmp && !resolved.startsWith(tmp + path.sep)) {
+    throw new Error('安全护栏:' + label + ' 必须位于 .tmp-test 内,拒绝启动服务: ' + resolved);
+  }
+}
+
 async function start({ port = 8903, envDir, dbserverDir } = {}) {
+  assertUnderTmp(envDir, 'DBEDITOR_ENVIR_DIR');
+  if (dbserverDir) assertUnderTmp(dbserverDir, 'DBEDITOR_DBSERVER_DIR');
   const env = { ...process.env, PORT: String(port), DBEDITOR_ENVIR_DIR: envDir, DBEDITOR_NO_OPEN: '1' };
   if (dbserverDir) env.DBEDITOR_DBSERVER_DIR = dbserverDir;
 

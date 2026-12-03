@@ -52,6 +52,46 @@ function setup({ map = false, dbserver = false } = {}) {
   };
 }
 
+// 递归记录目录下每个文件的 size:mtimeMs(不纳入 atime,读取副本不影响结果)
+function walkStats(root) {
+  const out = new Map();
+  const stack = [root];
+  while (stack.length) {
+    const dir = stack.pop();
+    let items;
+    try { items = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { continue; }
+    for (const it of items) {
+      const full = path.join(dir, it.name);
+      if (it.isDirectory()) { stack.push(full); continue; }
+      try {
+        const st = fs.statSync(full);
+        out.set(path.relative(root, full), st.size + ':' + Math.round(st.mtimeMs));
+      } catch (e) { /* 统计瞬间被删 */ }
+    }
+  }
+  return out;
+}
+
+// 真实数据红线守护:运行前快照,运行后比对,任何新增/修改/删除都视为违规
+function snapshotRealEnv() {
+  if (!fs.existsSync(REAL_ENVIR)) return null;
+  return walkStats(REAL_ENVIR);
+}
+
+function diffRealEnv(snap) {
+  if (!snap) return [];
+  const now = walkStats(REAL_ENVIR);
+  const diffs = [];
+  for (const [k, v] of snap) {
+    if (!now.has(k)) diffs.push('删除:' + k);
+    else if (now.get(k) !== v) diffs.push('修改:' + k);
+  }
+  for (const k of now.keys()) {
+    if (!snap.has(k)) diffs.push('新增:' + k);
+  }
+  return diffs;
+}
+
 // keep=true 时保留现场(失败排查);成功即删
 function teardown(keep) {
   if (keep) return;
@@ -64,4 +104,4 @@ function teardown(keep) {
   }
 }
 
-module.exports = { ROOT, TMP, setup, teardown };
+module.exports = { ROOT, TMP, setup, teardown, snapshotRealEnv, diffRealEnv };

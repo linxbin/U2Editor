@@ -261,25 +261,8 @@ window.hideConfigViews = () => {
 
 function cfgSetMode(mode) {
   S.mode = mode;
-  if (window.hideMonsterView) window.hideMonsterView();
-  if (window.hideActivityView) window.hideActivityView();
-  if (window.hideTaskView) window.hideTaskView();
-  if (window.hideNpcWorkView) window.hideNpcWorkView();
-  if (window.hideItemWorkView) window.hideItemWorkView();
-  if (window.hideGrowthView) window.hideGrowthView();
-  if (window.hideDropWorkView) window.hideDropWorkView();
-  if (window.hideSpawnWorkView) window.hideSpawnWorkView();
-  if (window.hideMapWorkView) window.hideMapWorkView();
-  if (window.hideShopWorkView) window.hideShopWorkView();
-  if (window.hideScriptWorkView) window.hideScriptWorkView();
-  if (window.hideCastleWorkView) window.hideCastleWorkView();
-  if (window.hideTextWorkView) window.hideTextWorkView();
-  if (window.hideStarterWorkView) window.hideStarterWorkView();
-  if (window.hideHealthWorkView) window.hideHealthWorkView();
-  if (window.hideYswView) window.hideYswView();
+  if (typeof hideAllViews === 'function') hideAllViews();
   if (window.showSideTab) window.showSideTab('cfg');
-  cfgEl('dbView').classList.add('hidden');
-  cfgEl('dropView').classList.add('hidden');
   const visibleIds = new Set(Object.entries(CFG_VIEWS).filter(([m]) => m === mode).map(([, id]) => id));
   for (const id of new Set(Object.values(CFG_VIEWS))) {
     cfgEl(id).classList.toggle('hidden', !visibleIds.has(id));

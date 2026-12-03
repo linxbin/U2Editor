@@ -258,27 +258,9 @@ function monRenderList() {
 }
 
 function monShowShell() {
-  if (window.hideConfigViews) window.hideConfigViews();
-  if (window.hideActivityView) window.hideActivityView();
-  if (window.hideTaskView) window.hideTaskView();
-  if (window.hideNpcWorkView) window.hideNpcWorkView();
-  if (window.hideItemWorkView) window.hideItemWorkView();
-  if (window.hideGrowthView) window.hideGrowthView();
-  if (window.hideDropWorkView) window.hideDropWorkView();
-  if (window.hideSpawnWorkView) window.hideSpawnWorkView();
-  if (window.hideMapWorkView) window.hideMapWorkView();
-  if (window.hideShopWorkView) window.hideShopWorkView();
-  if (window.hideScriptWorkView) window.hideScriptWorkView();
-  if (window.hideCastleWorkView) window.hideCastleWorkView();
-  if (window.hideTextWorkView) window.hideTextWorkView();
-  if (window.hideStarterWorkView) window.hideStarterWorkView();
-  if (window.hideHealthWorkView) window.hideHealthWorkView();
-  if (window.hideYswView) window.hideYswView();
+  if (typeof hideAllViews === 'function') hideAllViews();
   if (window.showSideTab) window.showSideTab('mon');
   S.mode = 'monster';
-  monEl('dbView').classList.add('hidden');
-  monEl('dropView').classList.add('hidden');
-  monEl('detail').classList.add('hidden');
   monEl('monsterView').classList.remove('hidden');
 }
 

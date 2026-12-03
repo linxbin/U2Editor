@@ -1019,26 +1019,7 @@ async function openScriptView(sel) {
     SCW.editing = false;
     SCW.editSyntax = null;
   }
-  if (window.hideConfigViews) window.hideConfigViews();
-  if (window.hideMonsterView) window.hideMonsterView();
-  if (window.hideActivityView) window.hideActivityView();
-  if (window.hideTaskView) window.hideTaskView();
-  if (window.hideNpcWorkView) window.hideNpcWorkView();
-  if (window.hideItemWorkView) window.hideItemWorkView();
-  if (window.hideGrowthView) window.hideGrowthView();
-  if (window.hideDropWorkView) window.hideDropWorkView();
-  if (window.hideSpawnWorkView) window.hideSpawnWorkView();
-  if (window.hideMapWorkView) window.hideMapWorkView();
-  if (window.hideShopWorkView) window.hideShopWorkView();
-  if (window.hideCastleWorkView) window.hideCastleWorkView();
-  if (window.hideTextWorkView) window.hideTextWorkView();
-  if (window.hideStarterWorkView) window.hideStarterWorkView();
-  if (window.hideHealthWorkView) window.hideHealthWorkView();
-  if (window.hideYswView) window.hideYswView();
-  const dbView = scwEl('dbView');
-  const dropView = scwEl('dropView');
-  if (dbView) dbView.classList.add('hidden');
-  if (dropView) dropView.classList.add('hidden');
+  if (typeof hideAllViews === 'function') hideAllViews();
   const view = scwEl('scriptWorkView');
   if (view) view.classList.remove('hidden');
   if (window.showSideTab) window.showSideTab('scw');
